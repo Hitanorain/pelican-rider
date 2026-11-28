@@ -93,6 +93,10 @@ body.touch.playing #touch{display:block}
 #bBoost{right:calc(28px + env(safe-area-inset-right));bottom:calc(142px + env(safe-area-inset-bottom))}
 #bBoost.dim{opacity:.4}
 #ver{position:fixed;right:10px;bottom:6px;z-index:9;font-size:10px;opacity:.4}
+#bSound{position:fixed;z-index:9;right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));padding:8px 16px;border-radius:40px;border:1px solid rgba(255,255,255,.5);background:rgba(10,14,30,.45);color:#fff;font-size:14px;letter-spacing:.12em;backdrop-filter:blur(6px);cursor:pointer;transition:opacity .4s}
+#bSound.off{border-color:#ffd27a;color:#ffd27a;box-shadow:0 0 18px rgba(255,190,80,.35);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 4px rgba(255,190,80,.1)}}
+body.playing #bSound{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -128,7 +132,7 @@ body.touch.playing #touch{display:block}
 <div id="pause" class="overlay hidden">
   <h2>暂停</h2><div class="en">PAUSED</div>
   <div class="hint kb">按 P 或 Esc 继续</div>
-  <div class="btns"><button class="go" id="resumeB">继续</button><button class="go ghost sm" id="restartB">重新开始</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
+  <div class="btns"><button class="go" id="resumeB">继续</button><button class="go ghost sm" id="restartB">重新开始</button><button class="go ghost sm" id="soundB">声音：开</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
 </div>
 <div id="over" class="overlay hidden">
   <h2 id="overT">摔车了</h2><div class="en" id="overE">WIPEOUT</div>
@@ -137,6 +141,7 @@ body.touch.playing #touch{display:block}
 </div>
 <div id="load">LOADING</div>
 <div id="ver"></div>
+<button id="bSound" class="off">🔇 点击开启声音</button>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -612,14 +617,14 @@ function syn(n,d,w,{type='sawtooth',v=.1,f0=0,f1=0,q=1,a=.004,det=0,send=0}={}){
 function kick(w){tone(140,38,.16,'sine',.7,w,AU.mlp);const t=AU.ctx.currentTime+w,g=AU.duck.gain;g.setValueAtTime(.42,t);g.linearRampToValueAtTime(1,t+.17);}
 function music(){const c=AU.ctx;if(!c)return;musBus();if(AU.next<c.currentTime-.3)AU.next=c.currentTime+.05;const st=60/126/4,play=G.state==='play';
   const lp=G.state==='dead'?650:play?(G.boostOn?18000:12000):1500;if(lp!==AU.mlpT){AU.mlpT=lp;AU.mlp.frequency.setTargetAtTime(lp,c.currentTime,lp<2000?.6:.25);}
-  while(AU.next<c.currentTime+.12){const i=AU.step++,w=AU.next-c.currentTime,s=i%16;
+  while(AU.next<c.currentTime+.2){const i=AU.step++,w=AU.next-c.currentTime,s=i%16;
     if(s===0){const sec=!play?'calm':G.bossOn?'boss':'run';if(sec!==AU.sec){AU.sec=sec;AU.barN=0;}else AU.barN++;}
     const sec=AU.sec||'calm',k=AU.barN||0,b=k%8,P=PROG[sec==='boss'?'boss':'run'],root=P.root[b],ch=P.ch[b];
     const phrase=k>>3,chorus=sec==='run'&&phrase%2===1,fill=sec!=='calm'&&b===7&&s>=12,busy=chorus||sec==='boss'||G.boostOn||G.sector>0;
     if(sec==='calm'){                                                                 // title / wipeout: pad + slow arp, no drums
-      if(s===0)ch.forEach((n,j)=>syn(n,st*16*1.1,w,{v:.024,f0:1100,f1:500,a:.5,det:j%2?7:-7}));
-      if(s%4===0)tone(mf(ch[(s>>2)%4]+12),mf(ch[(s>>2)%4]+12),.5,'triangle',.07,w,AU.duck);
-      if(s===0)tone(mf(root-12),mf(root-12),1.6,'sine',.16,w,AU.duck);}
+      if(s===0)ch.forEach((n,j)=>syn(n,st*16*1.1,w,{v:.036,f0:1100,f1:500,a:.5,det:j%2?7:-7}));
+      if(s%4===0)tone(mf(ch[(s>>2)%4]+12),mf(ch[(s>>2)%4]+12),.5,'triangle',.11,w,AU.duck);
+      if(s===0)tone(mf(root-12),mf(root-12),1.6,'sine',.22,w,AU.duck);}
     else{
       // drums (original kit) + fills and crashes
       if(s%4===0)kick(w);
@@ -881,7 +886,7 @@ addEventListener('keydown',e=>{if(e.repeat)return;K[e.code]=1;if(['Space','Arrow
   if(e.code==='Enter'||e.code==='Space'){if(G.state==='title'){e.preventDefault();start();}else if(G.state==='over'&&e.code==='Enter')start();}
   if((e.code==='KeyP'||e.code==='Escape')&&G.state==='play')setPause(!G.paused);
   if(e.code==='KeyF'&&G.state==='play'&&!G.paused){G.auto=!G.auto;toast(G.auto?'🎯 自动开火：开':'自动开火：关','#9fd8ff');}
-  if(e.code==='KeyM'&&AU.ctx){AU.mute=!AU.mute;AU.master.gain.value=AU.mute?0:.6;toast(AU.mute?'静音':'声音开');}});
+  if(e.code==='KeyM')toggleSound();});
 addEventListener('keyup',e=>{K[e.code]=0;});
 // leaving the tab/window mid-run pauses instead of letting the pelican crash unattended
 addEventListener('blur',()=>{for(const k in K)K[k]=0;IN.fire=false;IN.tx=IN.id=null;IN.steer=0;setPause(true);});
@@ -902,6 +907,15 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 const hold=(id,on,off)=>{const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();on();});for(const n of['pointerup','pointercancel','pointerleave'])b.addEventListener(n,()=>off&&off());};
 hold('bFire',()=>IN.fire=true,()=>IN.fire=false);hold('bBoost',()=>IN.boost=true,()=>IN.boost=false);hold('bJump',tryJump);
 $('bPause').addEventListener('pointerdown',e=>e.stopPropagation());$('bPause').onclick=()=>setPause(!G.paused);
+// browsers only allow sound after a user gesture: the first click/tap/key anywhere switches it on (title music included)
+function soundUI(){const on=!!AU.ctx&&AU.ctx.state==='running'&&!AU.mute;$('bSound').className=on?'':'off';$('bSound').textContent=on?'🔊 声音开':AU.ctx&&AU.mute?'🔇 已静音':'🔇 点击开启声音';$('soundB').textContent=on?'声音：开':'声音：关';}
+function toggleSound(){if(!AU.ctx||AU.ctx.state!=='running'){audioInit();AU.mute=false;}else AU.mute=!AU.mute;if(AU.master)AU.master.gain.value=AU.mute?0:.6;
+  if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().then(soundUI);soundUI();if(G.state==='play'&&!G.paused)toast(AU.mute?'静音':'声音开');}
+const unlock=e=>{if(e.target&&(e.target.id==='bSound'||e.target.id==='soundB'))return;const was=!!AU.ctx;audioInit();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().then(soundUI);if(!was)soundUI();};
+// the music scheduler also runs on its own clock so slow frames never drop notes (silent while paused, like before)
+setInterval(()=>{if(AU.ctx&&!(G.state==='play'&&G.paused))music();},40);
+addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+$('bSound').addEventListener('pointerdown',e=>e.stopPropagation());$('bSound').onclick=toggleSound;$('soundB').onclick=toggleSound;
 $('resumeB').onclick=()=>setPause(false);$('restartB').onclick=start;
 $('start').onclick=start;$('again').onclick=start;$('cont').onclick=resume;
 for(const b of $('modeSeg').children)b.onclick=()=>selectMode(b.dataset.m);selectMode(modeKey);
