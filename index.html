@@ -10,8 +10,8 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#07080f;color:#fff;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
-canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-.bar{position:fixed;left:0;right:0;height:0;background:#000;z-index:5;transition:height .9s cubic-bezier(.6,0,.2,1)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none}
+.bar{position:fixed;left:0;right:0;height:0;background:#000;z-index:5;pointer-events:none;transition:height .9s cubic-bezier(.6,0,.2,1)}
 #barT{top:0}#barB{bottom:0}
 body.cine .bar{height:11vh}
 #hud{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .6s}
@@ -48,6 +48,7 @@ body.cine #hud .fade{opacity:0}
 #toast span{display:block;animation:pop 1.3s both;text-align:center}
 .overlay{position:fixed;inset:0;z-index:8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;transition:opacity .7s;padding:20px}
 .overlay.hidden{opacity:0;pointer-events:none}
+.overlay.hidden *{pointer-events:none!important}  /* faded-out screens must not swallow touches during play */
 #title{justify-content:flex-end;align-items:flex-start;text-align:left;padding:0 0 15vh 7vw;background:linear-gradient(90deg,rgba(5,6,16,.62) 0%,rgba(5,6,16,.25) 45%,rgba(0,0,0,0) 70%)}
 #title .keys{justify-content:flex-start;max-width:560px}
 @media(max-aspect-ratio:1/1){#title{align-items:center;text-align:center;padding:0 16px 14vh;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(5,6,16,.75) 100%)}#title .keys,#title .btns,#title .mode{justify-content:center}}
@@ -147,7 +148,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION='0.2';
+const VERSION='0.2.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
 const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
@@ -156,6 +157,10 @@ const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 const pick=a=>a[Math.random()*a.length|0];
 const UP=new THREE.Vector3(0,1,0),V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const TOUCH=matchMedia('(pointer:coarse)').matches;if(TOUCH)document.body.classList.add('touch');
+// iPad with a keyboard/trackpad reports a fine pointer: switch to the touch UI on the first real touch
+addEventListener('pointerdown',e=>{if(e.pointerType==='touch')document.body.classList.add('touch');},true);
+// iOS Safari ignores user-scalable=no: stop pinch-zoom / page bounce from stealing the steering drag
+document.addEventListener('gesturestart',e=>e.preventDefault());document.addEventListener('touchmove',e=>{if(e.touches.length>1||e.target.tagName==='CANVAS')e.preventDefault();},{passive:false});
 
 // ───────────────────────── renderer ─────────────────────────
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
