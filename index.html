@@ -596,59 +596,116 @@ function seaWave(){const c=AU.ctx,t=c.currentTime+.05,sw=rand(1.8,2.8),out=rand(
   mk('lowpass',180,1500,260,v,0,out);                 // the body of the wave: rumble swelling into the break
   mk('highpass',5000,2200,6500,v*.3,sw*.75,out*1.15);     // foam hissing up the sand and draining back
   AU.waveNext=t+sw+out*rand(.45,.7);}
-// ── BGM: 126 BPM, A minor. The drum kit is the original one; the song is built around it.
-// Sections switch on bar lines: calm (title / wipeout), run (verse ↔ chorus phrases of 8 bars), boss (darker progression).
+// ── BGM. Run: 126 BPM, A minor, built around the original drum kit. Boss: 152 BPM rock battle arrangement.
+// Sections switch on bar lines: calm (title / wipeout), run (verse ↔ chorus, 8-bar phrases),
+// boss (2-bar intro hit → riff phrase ↔ melody phrase; modulates up a semitone once the boss is below 45% HP).
 const mf=n=>440*Math.pow(2,(n-69)/12);
 const PROG={run:{root:[45,45,41,41,48,48,43,43],ch:[[57,60,64,67],[57,60,64,67],[53,57,60,64],[53,57,60,64],[55,60,64,67],[55,60,64,67],[55,59,62,67],[55,59,62,67]]},   // Am7 Fmaj7 C/G G
   boss:{root:[45,45,41,41,43,43,40,40],ch:[[57,60,64,69],[57,60,64,69],[57,60,65,69],[57,60,65,69],[55,59,62,67],[55,59,62,67],[56,59,64,68],[56,59,64,68]]}};  // Am F G E
-// chorus hook, one bar per row: [step, midi]
-const HOOK=[[[0,76],[3,74],[5,72],[7,69],[10,72],[12,74]],[[0,76],[2,79],[4,76],[6,74],[8,72],[14,69]],[[0,72],[3,69],[5,72],[7,74],[10,76]],[[0,77],[2,76],[4,74],[6,72],[8,74]],
-  [[0,79],[3,76],[5,79],[7,81],[10,79],[12,76]],[[0,76],[2,74],[4,72],[6,74],[8,76],[12,72]],[[0,74],[3,71],[5,74],[7,76],[10,79]],[[0,81],[2,79],[4,76],[6,74],[8,71],[10,74],[12,76]]];
-const RIFF=[[0,69],[2,72],[3,69],[5,76],[7,69],[8,74],[10,72],[12,69],[14,67]];       // boss riff, transposed with the bass
+// melodies, one row per bar: [step, midi, length in sixteenths]
+const VERSE=[[[0,69,3],[3,72,3],[6,76,4],[12,74,2],[14,72,2]],[[0,74,6],[6,72,2],[8,69,7]],[[0,72,3],[3,77,3],[6,76,4],[12,74,2],[14,72,2]],[[0,74,6],[6,76,2],[8,72,7]],
+  [[0,76,3],[3,79,3],[6,76,4],[12,74,2],[14,72,2]],[[0,74,6],[6,72,2],[8,67,7]],[[0,71,3],[3,74,3],[6,79,4],[12,76,2],[14,74,2]],[[0,74,4],[4,71,4],[8,74,4],[12,76,4]]];
+const HOOK=[[[0,76,3],[3,74,2],[5,72,2],[7,69,3],[10,72,2],[12,74,4]],[[0,76,2],[2,79,2],[4,76,2],[6,74,2],[8,72,6],[14,69,2]],[[0,72,3],[3,69,2],[5,72,2],[7,74,3],[10,76,6]],[[0,77,2],[2,76,2],[4,74,2],[6,72,2],[8,74,8]],
+  [[0,79,3],[3,76,2],[5,79,2],[7,81,3],[10,79,2],[12,76,4]],[[0,76,2],[2,74,2],[4,72,2],[6,74,2],[8,76,4],[12,72,4]],[[0,74,3],[3,71,2],[5,74,2],[7,76,3],[10,79,6]],[[0,81,2],[2,79,2],[4,76,2],[6,74,2],[8,71,2],[10,74,2],[12,76,4]]];
+const BOSS_MEL=[[[0,76,4],[4,77,2],[6,76,2],[8,74,2],[10,72,2],[12,74,4]],[[0,76,6],[6,69,2],[8,72,2],[10,76,2],[12,81,4]],[[0,81,4],[4,77,2],[6,81,2],[8,84,4],[12,81,2],[14,77,2]],[[0,79,8],[8,77,2],[10,76,2],[12,77,4]],
+  [[0,79,4],[4,74,2],[6,79,2],[8,83,4],[12,81,2],[14,79,2]],[[0,81,6],[6,79,2],[8,77,2],[10,74,6]],[[0,80,4],[4,76,2],[6,80,2],[8,83,4],[12,80,2],[14,76,2]],[[0,80,6],[6,76,2],[8,80,2],[10,83,2],[12,86,2],[14,83,2]]];
+const RIFF=[[0,81],[3,84],[6,81],[8,88],[11,86],[14,84]];                              // boss riff-phrase hook, rides the guitar accents
+const GALLOP={0:1,3:1,6:1,8:1,11:1,14:1};                                               // open power-chord accents; other sixteenths are palm-muted chugs
 const BASS_RUN={0:0,2:12,5:0,6:12,8:0,10:12,13:0,14:12,15:7};
 function musBus(){const c=AU.ctx;if(AU.duck)return;
   AU.mlp=c.createBiquadFilter();AU.mlp.type='lowpass';AU.mlp.frequency.value=1400;AU.mlp.Q.value=.7;AU.mlp.connect(AU.mus);
-  AU.duck=c.createGain();AU.inst=c.createGain();AU.inst.gain.value=2.2;AU.duck.connect(AU.inst).connect(AU.mlp);AU.drm=c.createGain();AU.drm.gain.value=.75;AU.drm.connect(AU.mlp);                                     // everything but the kick pumps against the kick
+  AU.inst=c.createGain();AU.inst.gain.value=2.2;AU.inst.connect(AU.mlp);
+  AU.duck=c.createGain();AU.duck.connect(AU.inst);                                    // backing parts pump against the run kick
+  AU.drm=c.createGain();AU.drm.gain.value=.75;AU.drm.connect(AU.mlp);
+  // lead: never ducked, with a presence lift so it reads over the drums
+  AU.lead=c.createGain();AU.lead.gain.value=1;const pe=c.createBiquadFilter();pe.type='peaking';pe.frequency.value=2600;pe.Q.value=.9;pe.gain.value=4;AU.lead.connect(pe).connect(AU.inst);
+  // distorted guitar: waveshaper → cabinet-ish band limit
+  const ws=c.createWaveShaper(),kk=28,N=1024,cv=new Float32Array(N);for(let i=0;i<N;i++){const x=i*2/N-1;cv[i]=(1+kk)*x/(1+kk*Math.abs(x));}ws.curve=cv;ws.oversample='4x';
+  const cab1=c.createBiquadFilter(),cab2=c.createBiquadFilter(),cab3=c.createBiquadFilter();cab1.type='highpass';cab1.frequency.value=100;cab2.type='lowpass';cab2.frequency.value=4200;cab2.Q.value=.8;cab3.type='peaking';cab3.frequency.value=700;cab3.gain.value=-4;
+  AU.gtr=c.createGain();AU.gtrOut=c.createGain();AU.gtrOut.gain.value=.05;AU.gtr.connect(ws).connect(cab1).connect(cab2).connect(cab3).connect(AU.gtrOut).connect(AU.inst);
   AU.dly=c.createDelay(1);AU.dly.delayTime.value=60/126*.75;const fb=c.createGain(),dl=c.createBiquadFilter(),wet=c.createGain();
-  fb.gain.value=.34;dl.type='lowpass';dl.frequency.value=2600;wet.gain.value=.32;AU.dly.connect(dl).connect(fb).connect(AU.dly);dl.connect(wet).connect(AU.mlp);AU.mlpT=0;}
+  fb.gain.value=.3;dl.type='lowpass';dl.frequency.value=2600;wet.gain.value=.2;AU.dly.connect(dl).connect(fb).connect(AU.dly);dl.connect(wet).connect(AU.inst);AU.mlpT=0;AU.tr=0;}
 function syn(n,d,w,{type='sawtooth',v=.1,f0=0,f1=0,q=1,a=.004,det=0,send=0}={}){const c=AU.ctx,t=c.currentTime+w,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=mf(n);if(det)o.detune.value=det;
   let src=o;if(f0){const fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1||f0,t+d);o.connect(fl);src=fl;}
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(g).connect(AU.duck);if(send)g.connect(AU.dly);o.start(t);o.stop(t+d+.05);}
+// lead voice: two detuned saws + square, held (not decaying) so every note of the tune stays audible, delayed vibrato on long notes
+function lead(n,len,w,v,bright=5000){const c=AU.ctx,t=c.currentTime+w,e=t+len,f=mf(n),g=c.createGain(),fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=.9;
+  fl.frequency.setValueAtTime(bright*1.7,t);fl.frequency.exponentialRampToValueAtTime(bright,t+.12);
+  const os=[['sawtooth',-7],['sawtooth',7],['square',0]].map(([ty,dt])=>{const o=c.createOscillator();o.type=ty;o.frequency.value=f;o.detune.value=dt;o.connect(fl);o.start(t);o.stop(e+.12);return o;});
+  if(len>.3){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.6;lg.gain.setValueAtTime(0,t+.12);lg.gain.linearRampToValueAtTime(14,t+Math.min(len*.7,.45));l.connect(lg);os.forEach(o=>lg.connect(o.detune));l.start(t);l.stop(e+.12);}
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.01);g.gain.linearRampToValueAtTime(v*.78,e);g.gain.exponentialRampToValueAtTime(.0001,e+.09);
+  fl.connect(g).connect(AU.lead);g.connect(AU.dly);}
+// power chord (root, fifth, octave; palm-muted chugs drop the octave and are darkened before the distortion)
+function gtr(root,d,w,v,mute){const c=AU.ctx,t=c.currentTime+w,g=c.createGain();
+  for(const[iv,dt]of[[0,-9],[0,9],[7,-6],[12,6]]){if(mute&&iv===12)continue;const o=c.createOscillator();o.type='sawtooth';o.frequency.value=mf(root+iv);o.detune.value=dt;o.connect(g);o.start(t);o.stop(t+d+.06);}
+  let out=g;if(mute){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=700;f.Q.value=1.4;g.connect(f);out=f;}
+  g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+d*.7);g.gain.exponentialRampToValueAtTime(.0001,t+d);out.connect(AU.gtr);}
 function kick(w){tone(140,38,.16,'sine',.7,w,AU.drm);const t=AU.ctx.currentTime+w,g=AU.duck.gain;g.setValueAtTime(.65,t);g.linearRampToValueAtTime(1,t+.16);}
-function music(){const c=AU.ctx;if(!c)return;musBus();if(AU.next<c.currentTime-.3)AU.next=c.currentTime+.05;const st=60/126/4,play=G.state==='play';
+function kickR(w,v=.8){tone(165,45,.11,'sine',v,w,AU.drm);nz(.015,v*.3,7000,2500,w,'highpass',AU.drm);}
+function snareR(w,v=.5){nz(.17,v,3200,1000,w,'bandpass',AU.drm);nz(.06,v*.45,9000,5000,w,'highpass',AU.drm);tone(230,170,.07,'triangle',v*.5,w,AU.drm);}
+function tom(w,f,v=.4){tone(f,f*.55,.22,'sine',v,w,AU.drm);nz(.03,v*.25,2500,800,w,'bandpass',AU.drm);}
+const playMel=(bar,s,st,w,v,tr,bright)=>{for(const[ms,mn,ml]of bar)if(ms===s)lead(mn+tr,ml*st*.95,w,v,bright);};
+function music(){const c=AU.ctx;if(!c)return;musBus();if(AU.next<c.currentTime-.3)AU.next=c.currentTime+.05;const play=G.state==='play';
   const lp=G.state==='dead'?650:play?(G.boostOn?18000:12000):1500;if(lp!==AU.mlpT){AU.mlpT=lp;AU.mlp.frequency.setTargetAtTime(lp,c.currentTime,lp<2000?.6:.25);}
   while(AU.next<c.currentTime+.2){const i=AU.step++,w=AU.next-c.currentTime,s=i%16;
-    if(s===0){const sec=!play?'calm':G.bossOn?'boss':'run';if(sec!==AU.sec){AU.sec=sec;AU.barN=0;}else AU.barN++;}
-    const sec=AU.sec||'calm',k=AU.barN||0,b=k%8,P=PROG[sec==='boss'?'boss':'run'],root=P.root[b],ch=P.ch[b];
-    const phrase=k>>3,chorus=sec==='run'&&phrase%2===1,fill=sec!=='calm'&&b===7&&s>=12,busy=chorus||sec==='boss'||G.boostOn||G.sector>0;
+    if(s===0){const sec=!play?'calm':G.bossOn?'boss':'run';
+      if(sec!==AU.sec){AU.sec=sec;AU.barN=0;AU.tr=0;AU.dly.delayTime.setValueAtTime(60/(sec==='boss'?152:126)*.75,c.currentTime+w);}else AU.barN++;
+      // final phase: once the boss is badly hurt, the next phrase modulates up a semitone
+      if(sec==='boss'&&AU.barN>=2&&(AU.barN-2)%8===0&&G.boss&&!G.boss.dead&&G.boss.hp<G.boss.max*.45)AU.tr=1;}
+    const sec=AU.sec||'calm',st=60/(sec==='boss'?152:126)/4,k=AU.barN||0;
     if(sec==='calm'){                                                                 // title / wipeout: pad + slow arp, no drums
+      const P=PROG.run,root=P.root[k%8],ch=P.ch[k%8];
       if(s===0)ch.forEach((n,j)=>syn(n,st*16*1.1,w,{v:.036,f0:1100,f1:500,a:.5,det:j%2?7:-7}));
       if(s%4===0)tone(mf(ch[(s>>2)%4]+12),mf(ch[(s>>2)%4]+12),.5,'triangle',.11,w,AU.duck);
       if(s===0)tone(mf(root-12),mf(root-12),1.6,'sine',.22,w,AU.duck);}
-    else{
+    else if(sec==='run'){
+      const b=k%8,P=PROG.run,root=P.root[b],ch=P.ch[b],phrase=k>>3,chorus=phrase%2===1,fill=b===7&&s>=12,busy=chorus||G.boostOn||G.sector>0;
       // drums (original kit) + fills and crashes
       if(s%4===0)kick(w);
-      if(s===14&&sec==='boss'&&b%2===1)kick(w);
-      if(s%4===2)chorus||sec==='boss'?nz(.17,.13,8500,6000,w,'highpass',AU.drm):nz(.04,.16,9000,7000,w,'highpass',AU.drm);
+      if(s%4===2)chorus?nz(.17,.13,8500,6000,w,'highpass',AU.drm):nz(.04,.16,9000,7000,w,'highpass',AU.drm);
       else if(s%2===1&&busy)nz(.025,s%4===3?.07:.04,10000,8000,w,'highpass',AU.drm);
       if(fill)nz(.1,.14+(s-12)*.05,1600+(s-12)*500,600,w,'bandpass',AU.drm);
       else if(s===4||s===12)nz(.13,.3,2400,700,w,'bandpass',AU.drm);
       else if(busy&&(s===7||s===15&&b%2===0))nz(.05,.07,2400,900,w,'bandpass',AU.drm);   // ghost snares
-      if(s===0&&b===0&&k>0||s===0&&k===0&&sec==='boss')nz(1.5,.16,12000,3500,w,'highpass',AU.drm);
-      if(sec==='boss'&&b%2===1&&s>=13)tone(260-(s-13)*50,70,.22,'sine',.35,w,AU.drm);   // tom run
-      // bass: syncopated octave line in the run, driving sixteenths in the boss fight
-      const bo=sec==='boss'?(s===15?7:s%4===2?12:0):BASS_RUN[s];
-      if(bo!==undefined&&!(fill&&s>12))syn(root-12+bo,sec==='boss'?.13:.21,w,{v:sec==='boss'?.17:.16,f0:sec==='boss'?1400:1000,f1:160,q:5});
-      // off-beat chord stabs (skipped in the first, sparse phrase of a run)
-      if(s%4===2&&(k>=8||sec==='boss'))ch.forEach(n=>syn(n,.19,w,{type:'square',v:.03,f0:3000,f1:500,q:2}));
-      if(s===0)ch.forEach((n,j)=>syn(n,st*16*1.02,w,{v:.018,f0:sec==='boss'?2200:1800,f1:900,a:.25,det:j%2?8:-8}));   // sustained pad under everything
-      if(sec==='boss'&&s===15)ch.forEach(n=>syn(n,.1,w,{type:'square',v:.018,f0:3000,f1:600,q:2}));
-      // arp in verses, hook in choruses, riff in the boss fight
-      if(sec==='run'&&!chorus&&s%2===0){const n=ch[(s/2+b)%4]+12;tone(mf(n),mf(n),.2,'triangle',.12,w,AU.duck);}
-      if(chorus){const bar=HOOK[b];for(let j=0;j<bar.length;j++)if(bar[j][0]===s){const len=Math.min(((bar[j+1]||[16])[0]-s),6)*st*.92;
-        syn(bar[j][1],len,w,{type:'square',v:.075,f0:4200,f1:1300,q:1.5,send:1});syn(bar[j][1]+12,len*.7,w,{type:'triangle',v:.04,send:1});}}
-      if(sec==='boss'&&phrase%2===1)for(const[rs,rn]of RIFF)if(rs===s){let n=rn+root-45;if(root===40&&n%12===7)n++;syn(n,st*1.8,w,{v:.06,f0:3200,f1:900,q:3,send:1});}
+      if(s===0&&b===0&&k>0)nz(1.5,.16,12000,3500,w,'highpass',AU.drm);
+      // bass + backing (kept below the lead: darker pad, lighter stabs)
+      const bo=BASS_RUN[s];if(bo!==undefined&&!(fill&&s>12))syn(root-12+bo,.21,w,{v:.16,f0:1000,f1:160,q:5});
+      if(s%4===2&&k>=8)ch.forEach(n=>syn(n,.17,w,{type:'square',v:.022,f0:2400,f1:500,q:2}));
+      if(s===0)ch.forEach((n,j)=>syn(n,st*16*1.02,w,{v:.016,f0:1300,f1:800,a:.25,det:j%2?8:-8}));
+      // melody: verse tune from bar 5 (after a 4-bar groove intro), hook in the chorus with an octave sparkle; the arp steps back while either plays
+      const melOn=chorus||k>=4;
+      if(s%2===0&&!chorus){const n=ch[(s/2+b)%4]+12;tone(mf(n),mf(n),.18,'triangle',melOn?.06:.12,w,AU.duck);}
+      if(chorus){playMel(HOOK[b],s,st,w,.05,0,5200);for(const[ms,mn,ml]of HOOK[b])if(ms===s)syn(mn+12,ml*st*.8,w,{type:'sine',v:.025});}
+      else if(melOn)playMel(VERSE[b],s,st,w,.04,0,3400);
       if(G.boostOn&&s%8===0)tone(mf(root+24),mf(root+31),.3,'square',.04,w,AU.duck);}
+    else{                                                                             // boss: rock battle
+      const tr=AU.tr,P=PROG.boss;
+      if(k<2){                                                                        // intro: hits while the boss rolls in, then a snare build
+        const R=P.root[0];
+        if(k===0){if(s===0){gtr(R,st*14,w,.5);kickR(w,1);nz(2,.22,12000,3000,w,'highpass',AU.drm);syn(R-12,st*12,w,{v:.2,f0:700,f1:150,q:3});}
+          if(s===6||s===10){gtr(R,st*3,w,.5);kickR(w,.9);snareR(w,.45);}if(s>=12)tom(w,240-(s-12)*45,.45);}
+        else{if(s%2===0)kickR(w,.7);snareR(w,.12+s*.025);gtr(R,st*.7,w,.18+s*.02,true);if(s===15)nz(.2,.3,6000,1500,w,'highpass',AU.drm);}}
+      else{
+        const kb=k-2,b=kb%8,ph=kb>>3,mel=ph%2===1,fin=tr>0,R=P.root[b]+tr,ch=P.ch[b],fill=b===7&&s>=8;
+        // drums: double kick, hard backbeat, ride eighths (sixteenths in the final phase), crash every two bars, snare/tom fill to close each phrase
+        if(s===0&&b%2===0)nz(1.4,.2,12000,3000,w,'highpass',AU.drm);
+        if(fill){if(s%2===0)snareR(w,.3+(s-8)*.03);else tom(w,260-(s-9)*22,.38);if(s%4===0)kickR(w,.8);}
+        else{if(fin||mel?(s%2===0||s%4===3):(s%2===0||GALLOP[s]))kickR(w,s%4===0?.72:.46);if(fin&&s%2===1)kickR(w,.34);
+          if(s===4||s===12)snareR(w,.55);}
+        if(s%2===0||fin)nz(.06,s%4===0?.13:.08,9500,6500,w,'highpass',AU.drm);
+        // guitar: gallop riff (accents open, the rest palm-muted) in riff phrases; held chords with pushes under the melody
+        if(!(fill&&s>=12)){
+          if(!mel){if(GALLOP[s])gtr(R,st*(s===14?2:1.6),w,.45);else gtr(R,st*.7,w,.32,true);}
+          else{if(s===0||s===8)gtr(R,st*(s===8&&b%2===1?6:7.5),w,.42);else if(s===14||s===15)gtr(R,st*.7,w,.3,true);}}
+        if(fill&&s===12)gtr(R,st*4,w,.5);
+        // bass locks to the kick
+        if(s%2===0||(!mel&&GALLOP[s]))syn(R-12,st*.9,w,{v:.17,f0:1300,f1:200,q:4});
+        // strings pad keeps the harmony behind the guitars
+        if(s===0)ch.forEach((n,j)=>syn(n+tr,st*16,w,{v:.012,f0:2400,f1:1400,a:.2,det:j%2?9:-9}));
+        // melody: heroic tune in melody phrases, riff hook on the accents otherwise
+        if(mel)playMel(BOSS_MEL[b],s,st,w,.055,tr,5600);
+        else for(const[rs,rn]of RIFF)if(rs===s){let n=rn+P.root[b]-45+tr;if(P.root[b]===40&&(n-tr)%12===7)n++;lead(n,st*1.4,w,.06,4600);}
+        if(G.boostOn&&s%8===0)tone(mf(R+36),mf(R+43),.3,'square',.035,w,AU.duck);}}
     AU.next+=st;}
   if(c.currentTime>AU.waveNext)seaWave();
   AU.wind.gain.value=damp(AU.wind.gain.value,clamp((G.speed-10)/50,0,.6)*.12,4,.016);AU.windF.frequency.value=220+G.speed*9;}
