@@ -148,7 +148,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION='0.2.1';
+const VERSION='0.3';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
 const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
@@ -567,7 +567,7 @@ function explode(x,y,s,sc=1){const z=zOf(s);emit(x,y+.5,z,0,0,-G.speed,.12,4*sc,
   smoke(x,y+.6,z,10*sc,.25,1.8*sc);G.shake=Math.max(G.shake,clamp(1.1*sc-Math.abs(s-G.dist)*.02,0,1.2));SFX.boom(sc);}
 
 // ───────────────────────── audio ─────────────────────────
-const AU={ctx:null,mute:false};
+const AU={ctx:null,mute:false};window.__AU=AU;
 function audioInit(){if(AU.ctx){AU.ctx.resume();return;}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=AU.ctx=new C();
   AU.master=c.createGain();AU.master.gain.value=.6;const cp=c.createDynamicsCompressor();AU.master.connect(cp).connect(c.destination);
   AU.sfx=c.createGain();AU.sfx.gain.value=.8;AU.sfx.connect(AU.master);AU.mus=c.createGain();AU.mus.gain.value=.34;AU.mus.connect(AU.master);
@@ -591,14 +591,58 @@ function seaWave(){const c=AU.ctx,t=c.currentTime+.05,sw=rand(1.8,2.8),out=rand(
   mk('lowpass',180,1500,260,v,0,out);                 // the body of the wave: rumble swelling into the break
   mk('highpass',5000,2200,6500,v*.3,sw*.75,out*1.15);     // foam hissing up the sand and draining back
   AU.waveNext=t+sw+out*rand(.45,.7);}
-const BASS=[45,45,41,41,48,48,43,43],ARP=[[0,7,12,15],[0,7,12,16],[0,7,12,16],[0,7,12,16]],mf=n=>440*Math.pow(2,(n-69)/12);
-function music(){const c=AU.ctx;if(!c)return;if(AU.next<c.currentTime-.3)AU.next=c.currentTime+.05;const st=60/126/4,play=G.state==='play',hot=play&&(G.bossOn||G.boostOn);
-  while(AU.next<c.currentTime+.12){const i=AU.step++,w=AU.next-c.currentTime,bar=(i>>4)%8,s=i%16,root=BASS[bar];
-    if(play){if(s%4===0){tone(140,38,.16,'sine',.7,w,AU.mus);}if(s%4===2)nz(.04,.16,9000,7000,w,'highpass',AU.mus);if(s===4||s===12)nz(.13,.3,2400,700,w,'bandpass',AU.mus);
-      if(s%2===0)tone(mf(root-12+(s%8===6?12:0)),mf(root-12),.18,'sawtooth',.2,w,AU.mus);}
-    const ch=ARP[(bar>>1)%4];if(s%2===0||hot)tone(mf(root+12+ch[(s+(bar&1))%4]),mf(root+12+ch[(s+(bar&1))%4]),.16,'triangle',play?.12:.07,w,AU.mus);
-    if(hot&&s%8===0)tone(mf(root+24),mf(root+24+7),.3,'square',.05,w,AU.mus);
-    if(!play&&s===0)tone(mf(root),mf(root),1.6,'sine',.16,w,AU.mus);
+// ── BGM: 126 BPM, A minor. The drum kit is the original one; the song is built around it.
+// Sections switch on bar lines: calm (title / wipeout), run (verse ↔ chorus phrases of 8 bars), boss (darker progression).
+const mf=n=>440*Math.pow(2,(n-69)/12);
+const PROG={run:{root:[45,45,41,41,48,48,43,43],ch:[[57,60,64,67],[57,60,64,67],[53,57,60,64],[53,57,60,64],[55,60,64,67],[55,60,64,67],[55,59,62,67],[55,59,62,67]]},   // Am7 Fmaj7 C/G G
+  boss:{root:[45,45,41,41,43,43,40,40],ch:[[57,60,64,69],[57,60,64,69],[57,60,65,69],[57,60,65,69],[55,59,62,67],[55,59,62,67],[56,59,64,68],[56,59,64,68]]}};  // Am F G E
+// chorus hook, one bar per row: [step, midi]
+const HOOK=[[[0,76],[3,74],[5,72],[7,69],[10,72],[12,74]],[[0,76],[2,79],[4,76],[6,74],[8,72],[14,69]],[[0,72],[3,69],[5,72],[7,74],[10,76]],[[0,77],[2,76],[4,74],[6,72],[8,74]],
+  [[0,79],[3,76],[5,79],[7,81],[10,79],[12,76]],[[0,76],[2,74],[4,72],[6,74],[8,76],[12,72]],[[0,74],[3,71],[5,74],[7,76],[10,79]],[[0,81],[2,79],[4,76],[6,74],[8,71],[10,74],[12,76]]];
+const RIFF=[[0,69],[2,72],[3,69],[5,76],[7,69],[8,74],[10,72],[12,69],[14,67]];       // boss riff, transposed with the bass
+const BASS_RUN={0:0,2:12,5:0,6:12,8:0,10:12,13:0,14:12,15:7};
+function musBus(){const c=AU.ctx;if(AU.duck)return;
+  AU.mlp=c.createBiquadFilter();AU.mlp.type='lowpass';AU.mlp.frequency.value=1400;AU.mlp.Q.value=.7;AU.mlp.connect(AU.mus);
+  AU.duck=c.createGain();AU.duck.connect(AU.mlp);                                     // everything but the kick pumps against the kick
+  AU.dly=c.createDelay(1);AU.dly.delayTime.value=60/126*.75;const fb=c.createGain(),dl=c.createBiquadFilter(),wet=c.createGain();
+  fb.gain.value=.34;dl.type='lowpass';dl.frequency.value=2600;wet.gain.value=.32;AU.dly.connect(dl).connect(fb).connect(AU.dly);dl.connect(wet).connect(AU.mlp);AU.mlpT=0;}
+function syn(n,d,w,{type='sawtooth',v=.1,f0=0,f1=0,q=1,a=.004,det=0,send=0}={}){const c=AU.ctx,t=c.currentTime+w,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=mf(n);if(det)o.detune.value=det;
+  let src=o;if(f0){const fl=c.createBiquadFilter();fl.type='lowpass';fl.Q.value=q;fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1||f0,t+d);o.connect(fl);src=fl;}
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0001,t+d);src.connect(g).connect(AU.duck);if(send)g.connect(AU.dly);o.start(t);o.stop(t+d+.05);}
+function kick(w){tone(140,38,.16,'sine',.7,w,AU.mlp);const t=AU.ctx.currentTime+w,g=AU.duck.gain;g.setValueAtTime(.42,t);g.linearRampToValueAtTime(1,t+.17);}
+function music(){const c=AU.ctx;if(!c)return;musBus();if(AU.next<c.currentTime-.3)AU.next=c.currentTime+.05;const st=60/126/4,play=G.state==='play';
+  const lp=G.state==='dead'?650:play?(G.boostOn?18000:12000):1500;if(lp!==AU.mlpT){AU.mlpT=lp;AU.mlp.frequency.setTargetAtTime(lp,c.currentTime,lp<2000?.6:.25);}
+  while(AU.next<c.currentTime+.12){const i=AU.step++,w=AU.next-c.currentTime,s=i%16;
+    if(s===0){const sec=!play?'calm':G.bossOn?'boss':'run';if(sec!==AU.sec){AU.sec=sec;AU.barN=0;}else AU.barN++;}
+    const sec=AU.sec||'calm',k=AU.barN||0,b=k%8,P=PROG[sec==='boss'?'boss':'run'],root=P.root[b],ch=P.ch[b];
+    const phrase=k>>3,chorus=sec==='run'&&phrase%2===1,fill=sec!=='calm'&&b===7&&s>=12,busy=chorus||sec==='boss'||G.boostOn||G.sector>0;
+    if(sec==='calm'){                                                                 // title / wipeout: pad + slow arp, no drums
+      if(s===0)ch.forEach((n,j)=>syn(n,st*16*1.1,w,{v:.024,f0:1100,f1:500,a:.5,det:j%2?7:-7}));
+      if(s%4===0)tone(mf(ch[(s>>2)%4]+12),mf(ch[(s>>2)%4]+12),.5,'triangle',.07,w,AU.duck);
+      if(s===0)tone(mf(root-12),mf(root-12),1.6,'sine',.16,w,AU.duck);}
+    else{
+      // drums (original kit) + fills and crashes
+      if(s%4===0)kick(w);
+      if(s===14&&sec==='boss'&&b%2===1)kick(w);
+      if(s%4===2)chorus||sec==='boss'?nz(.17,.13,8500,6000,w,'highpass',AU.duck):nz(.04,.16,9000,7000,w,'highpass',AU.duck);
+      else if(s%2===1&&busy)nz(.025,s%4===3?.07:.04,10000,8000,w,'highpass',AU.duck);
+      if(fill)nz(.1,.14+(s-12)*.05,1600+(s-12)*500,600,w,'bandpass',AU.duck);
+      else if(s===4||s===12)nz(.13,.3,2400,700,w,'bandpass',AU.duck);
+      else if(busy&&(s===7||s===15&&b%2===0))nz(.05,.07,2400,900,w,'bandpass',AU.duck);   // ghost snares
+      if(s===0&&b===0&&k>0||s===0&&k===0&&sec==='boss')nz(1.5,.16,12000,3500,w,'highpass',AU.duck);
+      if(sec==='boss'&&b%2===1&&s>=13)tone(260-(s-13)*50,70,.22,'sine',.35,w,AU.duck);   // tom run
+      // bass: syncopated octave line in the run, driving sixteenths in the boss fight
+      const bo=sec==='boss'?(s===15?7:s%4===2?12:0):BASS_RUN[s];
+      if(bo!==undefined&&!(fill&&s>12))syn(root-12+bo,sec==='boss'?.11:.16,w,{v:sec==='boss'?.17:.16,f0:sec==='boss'?1400:1000,f1:160,q:5});
+      // off-beat chord stabs (skipped in the first, sparse phrase of a run)
+      if(s%4===2&&(k>=8||sec==='boss'))ch.forEach(n=>syn(n,.15,w,{type:'square',v:.022,f0:3000,f1:500,q:2}));
+      if(sec==='boss'&&s===15)ch.forEach(n=>syn(n,.1,w,{type:'square',v:.018,f0:3000,f1:600,q:2}));
+      // arp in verses, hook in choruses, riff in the boss fight
+      if(sec==='run'&&!chorus&&s%2===0){const n=ch[(s/2+b)%4]+12;tone(mf(n),mf(n),.16,'triangle',.1,w,AU.duck);}
+      if(chorus){const bar=HOOK[b];for(let j=0;j<bar.length;j++)if(bar[j][0]===s){const len=Math.min(((bar[j+1]||[16])[0]-s),6)*st*.92;
+        syn(bar[j][1],len,w,{type:'square',v:.075,f0:4200,f1:1300,q:1.5,send:1});syn(bar[j][1]+12,len*.7,w,{type:'triangle',v:.04,send:1});}}
+      if(sec==='boss'&&phrase%2===1)for(const[rs,rn]of RIFF)if(rs===s){let n=rn+root-45;if(root===40&&n%12===7)n++;syn(n,st*1.8,w,{v:.06,f0:3200,f1:900,q:3,send:1});}
+      if(G.boostOn&&s%8===0)tone(mf(root+24),mf(root+31),.3,'square',.04,w,AU.duck);}
     AU.next+=st;}
   if(c.currentTime>AU.waveNext)seaWave();
   AU.wind.gain.value=damp(AU.wind.gain.value,clamp((G.speed-10)/50,0,.6)*.12,4,.016);AU.windF.frequency.value=220+G.speed*9;}
@@ -784,7 +828,7 @@ function finish(win){if(G.state==='over')return;if(win&&G.state!=='play')return;
   document.body.classList.remove('playing','cine');$('overT').innerHTML=win?'黄金大鱼夺<span class="hui">回</span>来了':'摔车了';$('overE').textContent=win?'MISSION COMPLETE':'WIPEOUT';if(win)SFX.win();
   $('stats').innerHTML=`<span>难度</span><b>${MD.name}</b><span>得分</span><b>${sc.toLocaleString()}</b><span>最高分</span><b>${G.best.toLocaleString()}</b><span>骑行距离</span><b>${Math.floor(G.dist-G.dist0)} m</b><span>击落海鸥</span><b>${G.kills}</b><span>金贝壳</span><b>${G.shells}</b>`;
   $('cont').style.display=win?'':'none';$('over').classList.remove('hidden');}
-function start(){audioInit();clearEnts();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();MD=MODES[modeKey];HP_MAX=MD.hpMax;setPause(false);for(const k in K)K[k]=0;IN.fire=IN.boost=false;IN.tx=IN.id=null;IN.steer=0;
+function start(){audioInit();if(AU.ctx){AU.step=0;AU.sec=null;AU.next=AU.ctx.currentTime+.08;}clearEnts();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();MD=MODES[modeKey];HP_MAX=MD.hpMax;setPause(false);for(const k in K)K[k]=0;IN.fire=IN.boost=false;IN.tx=IN.id=null;IN.steer=0;
   document.body.classList.toggle('m-normal',modeKey==='normal');
   Object.assign(G,{state:'play',dist0:G.dist,speed:14,px:0,pvx:0,py:0,pvy:0,hp:MD.hp,ammo:MD.ammo0,lane:1,jumpBuf:0,auto:MD.auto,nitro:.35,boostOn:false,shieldT:0,tripleT:0,slipT:0,invT:1,score:0,combo:0,comboT:0,sector:0,secD:0,
     bossOn:false,boss:null,kills:0,shells:0,nextS:G.dist+110,enT:5,slow:0,won:false,paused:false,deadT:0,hurtFx:0});TOD.ph=G.todT=G.todBase=Math.ceil(TOD.ph/4-.001)*4;
