@@ -135,7 +135,7 @@ body.playing #bSound{opacity:0;pointer-events:none}
 <div id="over" class="overlay hidden">
   <h2 id="overT">摔车了</h2><div class="en" id="overE">WIPEOUT</div>
   <div id="stats"></div>
-  <div class="btns"><button class="go" id="again">再来一次</button><button class="go ghost" id="cont" style="display:none">继续无尽模式</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
+  <div class="btns"><button class="go" id="again">再来一次</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
 </div>
 <div id="load">LOADING</div>
 <div id="ver"></div>
@@ -151,7 +151,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION='0.3.2';
+const VERSION='0.4';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
 const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
@@ -497,7 +497,7 @@ function animPelican(dt,t){const G_=G;P.rw.rotation.x-=G_.speed*dt/.33;P.fw.rota
   for(let j=0;j<=9;j++){const u=j/9,x=Math.sin(t*9+u*5)*.07*u*k-G_.pvx*.03*u,y=-u*.14+Math.sin(t*12+u*7)*.035*u*k,z=u*.85;q.setXYZ(j*2,x-.08,y+.02,z);q.setXYZ(j*2+1,x+.08,y-.02,z);}
   q.needsUpdate=true;P.scarf.geometry.computeVertexNormals();}
 
-function buildGull(type){const g=new THREE.Group(),col={scout:0x1fa39a,bomber:0xc0392b,tank:0x5a6a34}[type],sm=phy({color:col,metalness:.5,roughness:.35,clearcoat:.8});
+function buildGull(type){const g=new THREE.Group(),col={scout:0x1fa39a,bomber:0xc0392b,tank:0x5a6a34,rocket:0x7d3fd0}[type],sm=phy({color:col,metalness:.5,roughness:.35,clearcoat:.8});
   for(const z of[-.42,.42]){const w=wheel(.15,4);w.position.set(0,.15,z);w.name='wh';g.add(w);}
   mesh(new THREE.BoxGeometry(.2,.05,.7),sm,g,0,.2,0);tube(V(0,.2,-.36),V(0,1.0,-.3),.025,MAT.chrome,g);mesh(new THREE.CylinderGeometry(.018,.018,.5,6),MAT.chrome,g,0,1.0,-.3).rotation.z=Math.PI/2;
   mesh(new THREE.BoxGeometry(.2,.3,.06),sm,g,0,.42,-.4);
@@ -510,6 +510,10 @@ function buildGull(type){const g=new THREE.Group(),col={scout:0x1fa39a,bomber:0x
   mesh(SPH,std({color:0x7a5a36,roughness:.9}),b,0,.9,.3,.17,.2,.16);const lf=fishModel(MAT.fish,.5);lf.position.set(.03,1.08,.3);lf.rotation.x=-1.4;b.add(lf);  // loot sack
   if(type==='tank'){mesh(new THREE.SphereGeometry(.14,12,8,0,6.3,0,1.7),std({color:0x3c4a26,metalness:.4,roughness:.5}),b,0,1.2,-.05);g.scale.setScalar(1.3);}
   if(type==='bomber'){mesh(new THREE.TorusGeometry(.115,.03,6,14),MAT.scarf,b,0,1.24,-.04).rotation.x=1.4;mesh(SPL,MAT.black,b,.2,.75,.2,.09);}
+  if(type==='rocket'){ // jet pack on the back + goggles; the flame grows while it charges
+    const rk=std({color:0xd8dce6,metalness:.8,roughness:.25});for(const s of[-1,1]){mesh(new THREE.CylinderGeometry(.08,.08,.5,10),rk,b,s*.13,.95,.36);mesh(new THREE.ConeGeometry(.08,.16,10),MAT.redGlow,b,s*.13,1.28,.36);}
+    const fl=mesh(new THREE.ConeGeometry(.12,.5,10),std({color:0xffb040,emissive:0xff6a10,emissiveIntensity:5,transparent:true,opacity:.85}),b,0,.55,.36);fl.rotation.x=Math.PI;fl.castShadow=false;fl.name='flame';
+    mesh(new THREE.BoxGeometry(.26,.07,.08),std({color:0x9fe8ff,emissive:0x2090c0,emissiveIntensity:1.5,metalness:.6,roughness:.1}),b,0,1.2,-.16);}
   return g;}
 function buildBoss(){const g=new THREE.Group(),body=phy({color:0x16787a,metalness:.4,roughness:.45,clearcoat:.5}),dark=std({color:0x22262c,roughness:.6,metalness:.5});
   mesh(new THREE.BoxGeometry(2.5,.3,4.4),dark,g,0,.75,0);mesh(new THREE.BoxGeometry(2.4,1.35,1.4),body,g,0,1.55,-1.45);mesh(new THREE.BoxGeometry(2.1,.6,.06),std({color:0x0a1420,roughness:.08,metalness:.9}),g,0,1.8,-.74);
@@ -546,7 +550,13 @@ const PROTO={};
  g=G0();{const s=G0();s.name='spin';s.position.y=1;const hm=std({color:0xff3050,roughness:.3,emissive:0xff1040,emissiveIntensity:1.8});mesh(SPL,hm,s,-.12,.08,0,.17);mesh(SPL,hm,s,.12,.08,0,.17);const c=mesh(new THREE.ConeGeometry(.27,.36,4),hm,s,0,-.14,0,1,1,.6);c.rotation.x=Math.PI;c.rotation.y=Math.PI/4;g.add(s);halo(g,0xff4060);}PROTO.heart=g;
  g=G0();{const s=mesh(new THREE.TorusGeometry(.17,.06,8,18),MAT.coin,g,0,0,0);s.name='spin';s.castShadow=false;}PROTO.shell=g;
  PROTO.shot=fishModel(MAT.fishGlow,1.0);PROTO.shotG=fishModel(MAT.gold,1.1);
- for(const t of['scout','bomber','tank'])PROTO[t]=buildGull(t);PROTO.boss=buildBoss();}
+ for(const t of['scout','bomber','tank','rocket'])PROTO[t]=buildGull(t);PROTO.boss=buildBoss();
+ // chapter 2+: a crab that scuttles across the road, and a shell magnet pickup
+ g=G0();{const cm=phy({color:0xff5a2a,roughness:.45,clearcoat:.6}),w=G0();w.name='walk';g.add(w);mesh(SPH,cm,w,0,.32,0,.5,.28,.42);
+   for(const s of[-1,1]){mesh(SPL,cm,w,s*.62,.38,-.28,.2,.15,.17);mesh(SPL,cm,w,s*.78,.44,-.4,.12,.1,.1);tube(V(s*.1,.5,-.2),V(s*.12,.72,-.24),.025,cm,w,5);mesh(SPL,MAT.white,w,s*.12,.76,-.25,.07);mesh(SPL,MAT.black,w,s*.12,.77,-.31,.035);
+     for(const z of[-.15,.05,.22])tube(V(s*.4,.3,z),V(s*.62,.05,z+.05),.03,cm,w,5);}}PROTO.crab=g;
+ g=G0();{const s=G0();s.name='spin';s.position.y=1;const red=std({color:0xe8343a,metalness:.3,roughness:.35,emissive:0x801010,emissiveIntensity:.6});
+   mesh(new THREE.TorusGeometry(.3,.1,10,20,Math.PI),red,s).rotation.z=Math.PI;for(const x of[-.3,.3])mesh(new THREE.CylinderGeometry(.1,.1,.16,10),MAT.chrome,s,x,.08,0);g.add(s);halo(g,0xff5050);}PROTO.magnet=g;}
 
 // ───────────────────────── particles ─────────────────────────
 const PN=1600,pPos=new Float32Array(PN*3),pCol=new Float32Array(PN*4),pSz=new Float32Array(PN),pAdd=new Float32Array(PN),PS=[];let pI=0;
@@ -662,16 +672,19 @@ const MODES={
 const store={get:k=>{try{return localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{localStorage.setItem(k,v);}catch(e){}}};
 let modeKey=MODES[store.get('pelican-mode')]?store.get('pelican-mode'):'easy',MD=MODES[modeKey];
 const G={state:'title',t:0,dist:0,dist0:0,speed:12,cruise:12,px:0,pvx:0,py:0,pvy:0,hp:3,ammo:10,nitro:.3,boostOn:false,shieldT:0,tripleT:0,slipT:0,invT:0,score:0,combo:0,comboT:0,best:+(localStorage.getItem('pelican-best')||0),
-  sector:0,secD:0,todT:0,bossOn:false,boss:null,bossT:0,kills:0,shake:0,fireCd:0,recoil:0,regen:0,nextS:120,enT:4,ts:1,slow:0,hurtFx:0,deadT:0,won:false,paused:false,shells:0,todBase:0};
+  sector:0,secD:0,todT:0,bossOn:false,boss:null,bossT:0,kills:0,shake:0,fireCd:0,recoil:0,regen:0,nextS:120,enT:4,ts:1,slow:0,hurtFx:0,deadT:0,won:false,paused:false,shells:0,todBase:0,magT:0};
+// chapters: every 3 sectors (3 bosses) is one chapter; chapter 2+ adds rocket gulls, crabs, the shell magnet and a new boss attack
+const chap=(sec=G.sector)=>Math.floor(sec/3)+1;
 window.__G=G;window.__shot=(w,h)=>{composer.render();const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(renderer.domElement,0,0,w,h);return c;};
 const DEF={cone:{kind:'ob',r:.35,h:.7,shoot:1,soft:1},crate:{kind:'ob',r:.72,h:1.05,shoot:1},barrier:{kind:'ob',r:1.45,h:.9,rz:.3},barrel:{kind:'ob',r:.52,h:1.0,shoot:1},oil:{kind:'oil',r:1.0},ramp:{kind:'ramp',r:1.3},
   fire:{kind:'ob',r:1.3,h:1.6,hot:1},mark:{kind:'fx'},bomb:{kind:'fx'},fish:{kind:'pk'},chili:{kind:'pk'},shield:{kind:'pk'},gold:{kind:'pk'},heart:{kind:'pk'},shell:{kind:'pk'},
-  scout:{kind:'en',r:.6,h:1.7,shoot:1,hp:1,gap:21,w:1.6,amp:2.6,pts:100},bomber:{kind:'en',r:.6,h:1.7,shoot:1,hp:2,gap:31,w:1.0,amp:2.2,pts:160},tank:{kind:'en',r:.8,h:2.1,shoot:1,hp:4,gap:15,w:.6,amp:.8,pts:260},
+  scout:{kind:'en',r:.6,h:1.7,shoot:1,hp:1,gap:21,w:1.6,amp:2.6,pts:100},bomber:{kind:'en',r:.6,h:1.7,shoot:1,hp:2,gap:31,w:1.0,amp:2.2,pts:160},tank:{kind:'en',r:.8,h:2.1,shoot:1,hp:4,gap:15,w:.6,amp:.8,pts:260},rocket:{kind:'en',r:.6,h:1.7,shoot:1,hp:2,gap:36,w:.8,amp:1.5,pts:240},
+  crab:{kind:'ob',r:.75,h:.8,shoot:1},magnet:{kind:'pk'},
   boss:{kind:'boss',r:1.55,h:3.4,shoot:1,rz:2.3}};
 const ents=[],shots=[];window.__E=ents;
 function add(type,s,x,o){const d=DEF[type],m=PROTO[type].clone();scene.add(m);const e=Object.assign({type,d,kind:d.kind,s,x,y:0,mesh:m,t:0,rm:0},o);
   if(d.kind==='pk'){e.spin=m.getObjectByName('spin');e.ph=rand(6.28);}if(type==='barrel')e.roll=m.getObjectByName('roll');
-  if(d.kind==='en'||d.kind==='boss'){e.wh=[];m.traverse(c=>{if(c.name==='wh')e.wh.push(c);});}
+  if(d.kind==='en'||d.kind==='boss'){e.wh=[];m.traverse(c=>{if(c.name==='wh')e.wh.push(c);});}if(type==='rocket'){e.flame=m.getObjectByName('flame');e.mode='cruise';}if(type==='crab')e.walk=m.getObjectByName('walk');
   m.position.set(x,e.y,zOf(s));ents.push(e);return e;}
 function clearEnts(){for(const e of ents)scene.remove(e.mesh);ents.length=0;for(const p of shots)scene.remove(p.mesh);shots.length=0;}
 function shells(s,x,n,gap=3.2,wave=0){for(let i=0;i<n;i++)add('shell',s+i*gap,clamp(x+Math.sin(i*.7)*wave,-3.8,3.8),{y:1});}
@@ -683,14 +696,17 @@ function toast(t,c='#fff'){$('toast').innerHTML=`<span style="color:${c}">${t}</
 function setH(k,v,f){if(hud[k]!==v){hud[k]=v;f(v);}}
 function updHUD(){setH('hp',G.hp,v=>{$('hearts').innerHTML=Array.from({length:Math.max(MD.hp,v)},(_,i)=>`<i class="${i<v?'':'off'}">♥</i>`).join('');});
   setH('am',G.ammo,v=>$('ammo').textContent=v);setH('sc',Math.floor(G.score),v=>$('score').textContent=v.toLocaleString());
-  setH('di',Math.floor((G.dist-G.dist0)/10),v=>$('dist').textContent=v*10+' M · '+KEYS[G.sector%4].name);
+  setH('di',Math.floor((G.dist-G.dist0)/10),v=>$('dist').textContent=v*10+' M · '+(G.sector>=3?`第${chap()}章 · `:'')+KEYS[G.sector%4].name);
   setH('co',G.combo,v=>$('combo').textContent=v>1?`连击 ×${v}`:'');setH('ni',Math.round(G.nitro*50),v=>{$('nitro').firstChild.style.width=v*2+'%';$('nitro').className=v>=8?'ready':'';$('bBoost').classList.toggle('dim',v<8);});
   setH('md',MD.name+'模式'+(G.auto?' · 自动开火':''),v=>$('modeTag').textContent=v);
-  const bf=(G.shieldT>0?`<span>🫧 护盾 ${Math.ceil(G.shieldT)}</span>`:'')+(G.tripleT>0?`<span>✨ 三连发 ${Math.ceil(G.tripleT)}</span>`:'');setH('bf',bf,v=>$('buffs').innerHTML=v);
+  const bf=(G.shieldT>0?`<span>🫧 护盾 ${Math.ceil(G.shieldT)}</span>`:'')+(G.tripleT>0?`<span>✨ 三连发 ${Math.ceil(G.tripleT)}</span>`:'')+(G.magT>0?`<span>🧲 磁铁 ${Math.ceil(G.magT)}</span>`:'');setH('bf',bf,v=>$('buffs').innerHTML=v);
   if(G.boss)setH('bh',Math.max(0,G.boss.hp/G.boss.max),v=>$('bossBar').firstChild.style.width=v*100+'%');}
 
 // spawning
 function pattern(s){const r=Math.random(),sec=G.sector;
+  if(sec>=3&&!G.bossOn){const q=Math.random();
+    if(q<.13){const n=2+(rand()<.4+Math.min(sec-3,3)*.1?1:0);for(let i=0;i<n;i++)crab(s+i*7,rand(-3.4,3.4));return;}   // crab crossing
+    if(q<.17){add('magnet',s,pick(LANES));shells(s+6,0,10,2.6,3);return;}}
   if(G.bossOn){if(r<.5)add('fish',s,pick(LANES));else if(r<.62)add('chili',s,pick(LANES));else if(r<.7&&G.hp<MD.hp)add('heart',s,pick(LANES));else shells(s,pick(LANES),5);return;}
   if(r<.15){const free=rand(3)|0;LANES.forEach((x,i)=>{if(i!==free){add('cone',s,x-.7);add('cone',s+.6,x+.1);add('cone',s,x+.9);}else shells(s-6,x,5);});}
   else if(r<.29){for(let i=0;i<6;i++)add('crate',s,-3.75+i*1.5);if(rand()<.5+sec*.15){const k=rand(6)|0;add('crate',s,-3.75+k*1.5,{y:1.05});}if(rand()<.6)add('fish',s-14,pick(LANES));}
@@ -701,7 +717,8 @@ function pattern(s){const r=Math.random(),sec=G.sector;
   else{const q=rand();add(q<.42?'fish':q<.62?'chili':q<.78?'shield':q<.92?'gold':(G.hp<HP_MAX?'heart':'fish'),s,pick(LANES));}}
 function spawnAhead(dt){while(G.nextS<G.dist+300){pattern(G.nextS);G.nextS+=(rand(27,42)-Math.min(G.sector,4)*2.5)*MD.obsGap+(G.bossOn?10:0);}
   if(G.state!=='play')return;G.enT-=dt;const n=ents.filter(e=>e.kind==='en'&&!e.dead).length;
-  if(G.enT<=0&&!G.bossOn&&n<Math.min(MD.enCap,1+G.sector+(G.secD>350?1:0))&&G.secD>60){const q=rand(),sec=G.sector;spawnEnemy(sec===0?(q<.7?'scout':'bomber'):sec===1?(q<.4?'scout':q<.75?'bomber':'tank'):(q<.3?'scout':q<.65?'bomber':'tank'));G.enT=(rand(4.5,8)-Math.min(sec,3)*.8)*MD.enGap;}}
+  if(G.enT<=0&&!G.bossOn&&n<Math.min(MD.enCap,1+G.sector+(G.secD>350?1:0))&&G.secD>60){const q=rand(),sec=G.sector;spawnEnemy(sec===0?(q<.7?'scout':'bomber'):sec===1?(q<.4?'scout':q<.75?'bomber':'tank'):sec===2?(q<.3?'scout':q<.65?'bomber':'tank'):(q<.22?'scout':q<.48?'bomber':q<.7?'tank':'rocket'));G.enT=(rand(4.5,8)-Math.min(sec,3)*.8)*MD.enGap;}}
+function crab(s,x){return add('crab',s,x,{vx:(rand()<.5?-1:1)*rand(1.6,2.6)*(MD.snap?.8:1),ph:rand(6.28)});}
 function spawnEnemy(type,gap=150){const d=DEF[type];return add(type,G.dist+gap,0,{hp:d.hp+(type!=='scout'&&G.sector>3?1:0),gap,bx:rand(-2,2),ph:rand(6.28),cd:rand(2.5,4)*MD.enCd,punch:0});}
 
 function throwBomb(from,tx){const T=1.3,ts=G.dist+G.speed*T+11;tx=clamp(tx,-3.8,3.8);const mark=add('mark',ts,tx);add('bomb',from.s,from.x,{y:1.6,x0:from.x,s0:from.s,y0:(from.kind==='boss'?2.6:1.5),tx,ts,T,mark});}
@@ -712,6 +729,7 @@ function breakOb(e,byShot){e.rm=1;const z=zOf(e.s);
   if(e.type==='barrel'){explode(e.x,.4,e.s,.8);for(const o of ents)if(o.kind==='en'&&!o.dead&&Math.abs(o.s-e.s)<5&&Math.abs(o.x-e.x)<3)killEnemy(o);}
   else if(e.type==='crate'){for(let i=0;i<12;i++)emitLit(e.x+rand(-.5,.5),e.y+rand(1),z,rand(-5,5),rand(2,8),rand(-5,3)-G.speed*.5,rand(.6,1.1),rand(.2,.42),1.5,1.0,.55,1,16,.5,0);smoke(e.x,.5,z,3,.9,1);SFX.hit();
     if(byShot&&rand()<.3)add(rand()<.6?'shell':'fish',e.s-10,clamp(e.x,-3.6,3.6),{y:1});}
+  else if(e.type==='crab'){sparks(e.x,.5,z,14,4,3,2,6);SFX.hit();for(let i=0;i<3;i++)add('shell',e.s-6-i*2.6,clamp(e.x,-3.6,3.6),{y:1});G.score+=40;toast('螃蟹快跑！ +60','#ff9a6a');}
   else{sparks(e.x,.4,z,8,4,2,.6,6);SFX.hit();}G.score+=20;}
 function hurt(e){if(G.invT>0||G.state!=='play')return;
   if(G.boostOn&&!(e&&e.d.hot)){if(e&&e.kind==='ob'){breakOb(e);toast('冲破！ +20','#ffb238');}G.shake=Math.max(G.shake,.4);return;}
@@ -723,8 +741,9 @@ function fire(){if(G.ammo<=0){if(G.fireCd<=-.4){toast('没鱼了，快去捡 �
 
 // boss
 function startBoss(){G.bossOn=true;G.bossT=0;const max=Math.round((40+G.sector*18)*MD.bossHp);G.boss=add('boss',G.dist+170,0,{hp:max,max,gap:170,cd:3,flash:0,pat:0});G.boss.gold=G.boss.mesh.getObjectByName('gold');G.boss.cap=G.boss.mesh.getObjectByName('cap');
-  document.body.classList.add('cine');$('boss').classList.add('on');msg('海鸥老大','黄金大鱼押运车 · BOSS');SFX.horn();hud.bh=-1;}
-function bossAttack(b){const sec=Math.min(G.sector,5),k=b.pat++%3;
+  document.body.classList.add('cine');$('boss').classList.add('on');msg(G.sector>=3?`海鸥老大 · 第 ${G.sector-1} 轮`:'海鸥老大',G.sector>=3?'援军押运车 · BOSS':'黄金大鱼押运车 · BOSS');SFX.horn();hud.bh=-1;}
+function bossAttack(b){const sec=Math.min(G.sector,5),k=b.pat++%(G.sector>=3?4:3);
+  if(k===3){const free=rand(3)|0;LANES.forEach((x,i)=>{if(i!==free)crab(b.s-4-i*1.5,x).vx*=.35;});if(!ents.some(e=>e.type==='rocket'&&!e.dead))spawnEnemy('rocket',b.gap+25);b.cd=Math.max(1.6,3.3-sec*.35)*MD.bossCd;return;}
   if(k===0){const free=rand(3)|0;LANES.forEach((x,i)=>{if(i!==free)add('barrel',b.s-3,x,{vs:-(5+sec)});});}
   else if(k===1){throwBomb(b,G.px);throwBomb(b,G.px+rand(2.2,3.2)*(rand()<.5?-1:1));if(sec>0)setTimeout(()=>{if(G.boss===b&&G.state==='play')throwBomb(b,G.px);},450);}
   else{add('oil',b.s-3,b.x-1.6);add('oil',b.s-5,b.x+1.6);if(ents.filter(e=>e.kind==='en'&&!e.dead).length<1+Math.min(sec,2))spawnEnemy(sec>1&&rand()<.5?'bomber':'scout',b.gap+30);}
@@ -733,9 +752,18 @@ function bossDown(b){b.dead=1;b.dt=0;G.slow=1.5;G.score+=2000*(G.sector+1);G.com
   for(const e of ents){if(e.kind==='en'&&!e.dead)killEnemy(e);if(e.type==='barrel'||e.type==='mark'||e.type==='bomb'||e.type==='fire')e.rm=1;}}
 function endBoss(){const b=G.boss;b.rm=1;G.boss=null;G.bossOn=false;G.hp=Math.min(HP_MAX,G.hp+1);G.ammo=Math.min(MD.ammoMax,G.ammo+10);
   for(let i=0;i<24;i++)add('shell',G.dist+40+i*2.4,Math.sin(i*.5)*3,{y:1});
-  if(G.sector===2&&!G.won){G.won=true;G.sector++;G.secD=0;G.todT=G.todBase+G.sector;setTimeout(()=>finish(true),2600);return;}
+  if(G.sector%3===2){chapterClear();return;}
   nextSector();}
-function nextSector(){G.sector++;G.secD=0;G.todT=G.todBase+G.sector;G.enT=5;const k=KEYS[G.sector%4];msg(k.name,`SECTOR ${G.sector+1} · ${k.en}`);}
+function secLabel(){const k=KEYS[G.sector%4];return [k.name,`第 ${chap()} 章 · 第 ${G.sector%3+1} 段 · ${k.en}`];}
+function nextSector(){G.sector++;G.secD=0;G.todT=G.todBase+G.sector;G.enT=5;msg(...secLabel());}
+// a chapter is cleared: celebrate on the road, bank a bonus, and keep riding straight into the next one
+function chapterClear(){const c=chap(),bonus=5000*c;G.cele=1;   // no boss during the celebration
+  G.score+=bonus;G.hp=Math.min(HP_MAX,G.hp+1);G.ammo=Math.min(MD.ammoMax,G.ammo+15);G.nitro=1;G.invT=3;SFX.win();
+  if(c===1){G.won=true;store.set('pelican-clear','1');}
+  msg(c===1?'黄金大鱼夺回来了！':`第 ${c} 章通关！`,`奖励 +${bonus.toLocaleString()} · ♥+1 · 氮气加满`);toast(c===1?'海鸥帮叫来了援军，继续追！':'援军越来越多，继续追！','#ffd27a');
+  for(let i=0;i<30;i++)add('shell',G.dist+60+i*2.2,Math.sin(i*.45)*3.2,{y:1});
+  const run=G.dist0;setTimeout(()=>{if(G.dist0!==run)return;G.cele=0;if(G.state!=='play')return;nextSector();const n=chap();
+    if(n===2)toast('第二章新敌人：🚀 火箭海鸥会倒冲、🦀 螃蟹横穿马路；新道具 🧲 贝壳磁铁','#c9a0ff');},3200);}
 const secLen=()=>760+Math.min(G.sector,4)*130;
 
 // ───────────────────────── update ─────────────────────────
@@ -759,7 +787,7 @@ function updPlayer(dt){let st=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:
   G.speed=damp(G.speed,G.cruise*(G.boostOn?1.7:1),G.boostOn?3:1.4,dt);
   G.fireCd-=dt;if(G.fireCd<=0){if(K.Space||K.KeyJ||IN.fire)fire();else if(G.auto&&autoTarget()){fire();G.fireCd+=.1;}}
   G.recoil=damp(G.recoil,0,12,dt);G.regen+=dt;if(G.ammo<MD.regenCap&&G.regen>MD.regenT){G.ammo++;G.regen=0;}if(G.ammo>=MD.regenCap)G.regen=0;
-  G.invT-=dt;G.shieldT-=dt;G.tripleT-=dt;if(G.comboT>0&&(G.comboT-=dt)<=0)G.combo=0;
+  G.invT-=dt;G.shieldT-=dt;G.tripleT-=dt;G.magT-=dt;if(G.comboT>0&&(G.comboT-=dt)<=0)G.combo=0;
   G.score+=G.speed*dt*.5*(1+Math.min(G.combo,20)*.05);
   // dust / flames
   if(G.py<=0&&Math.random()<dt*(14+Math.abs(G.pvx)*6))emitLit(G.px+rand(-.1,.1),.08,.7,rand(-.6,.6)-G.pvx*.2,rand(.3,1.2),-G.speed*.8,rand(.3,.5),rand(.2,.36),1.5,1.35,1.1,.12,-.6,.8,1.6);
@@ -772,16 +800,18 @@ function updEnts(dt){const D=G.dist,px=G.px,py=G.py,play=G.state==='play';
       if(u>=1){e.rm=1;e.mark.rm=1;explode(e.tx,.2,e.ts,1);add('fire',e.ts,e.tx,{life:1.25});}}
     else if(e.type==='mark'){const k=1+Math.sin(e.t*18)*.12;e.mesh.scale.set(k,1,k);}
     else if(e.type==='fire'){e.life-=dt;if(e.life<=0)e.rm=1;const z=zOf(e.s);for(let i=0;i<2;i++)emit(e.x+rand(-1,1),rand(.4),z+rand(-1,1),rand(-.5,.5),rand(2,5),-G.speed,rand(.25,.5),rand(.8,1.6),5,rand(1.2,2.2),.25,.8,1,-2,0,.6);}
+    else if(e.type==='crab'){e.x+=e.vx*dt;if(Math.abs(e.x)>3.8){e.x=Math.sign(e.x)*3.8;e.vx*=-1;}e.mesh.rotation.y=e.vx>0?-.2:.2;e.walk.position.y=Math.abs(Math.sin(e.t*14+e.ph))*.06;e.walk.rotation.z=Math.sin(e.t*14+e.ph)*.12;}
     else if(e.kind==='pk'){e.spin.rotation.y+=3*dt;if(e.type!=='shell')e.spin.position.y=1+Math.sin(e.t*3+e.ph)*.12;}
     const rel=e.s-D;e.mesh.position.set(e.x,e.y+(e.kind==='en'?.045*e.mesh.scale.y:0),-rel);
     if(rel<-20||rel>700){e.rm=1;continue;}if(!play||e.dead||e.rm)continue;
     const dx=Math.abs(e.x-px);
     if(e.kind==='pk'){const reach=G.boostOn?1.6:1.15;if(Math.abs(rel)<1.5&&dx<reach&&Math.abs(py+1-e.y)<1.5)collect(e);
-      else if(e.type==='shell'&&G.boostOn&&rel<14&&dx<4){e.x=damp(e.x,px,8,dt);e.y=damp(e.y,py+1,8,dt);}}
+      else if(e.type==='shell'&&(G.boostOn&&rel<14&&dx<4||G.magT>0&&rel<26&&dx<8)){e.x=damp(e.x,px,G.magT>0?10:8,dt);e.y=damp(e.y,py+1,8,dt);}}
+    else if(e.mode==='back'){}   // a rocket gull flying back up from behind never hits you
     else if(e.kind==='ob'||e.kind==='en'||e.kind==='boss'){const rz=(d.rz||d.r)+.75;
       if(Math.abs(rel)<rz&&dx<d.r+.42&&py<e.y+d.h&&py+1.7>e.y){
         if(d.soft&&!G.boostOn&&G.invT<=0){e.rm=1;G.speed*=.72;G.shake=.45;G.combo=0;SFX.hit();sparks(e.x,.4,-rel,8,4,2,.6,6);toast('撞到路锥，减速！','#ffb238');}
-        else if(e.kind==='en'){if(G.boostOn)killEnemy(e,true);else{hurt(e);e.gap+=5;}}
+        else if(e.kind==='en'){if(G.boostOn)killEnemy(e,true);else{hurt(e);e.gap+=5;if(e.type==='rocket'){e.mode='back';e.mt=0;e.bx=e.x;}}}
         else if(e.kind==='boss'){if(G.boostOn){hitBoss(e,3);G.boostOn=false;G.nitro=Math.max(0,G.nitro-.2);G.speed=G.cruise*.7;G.invT=.8;G.shake=.9;explode(px,1,D+2,.6);toast('氮气冲撞！','#ffb238');}else{hurt(e);}e.gap=Math.max(e.gap,9);}
         else hurt(e);}}
     else if(e.kind==='oil'){if(!e.used&&Math.abs(rel)<1.1&&dx<d.r+.2&&py<.1){e.used=1;if(!G.boostOn&&G.shieldT<=0){G.slipT=1.0;SFX.slip();toast('打滑！','#b0a0ff');}}}
@@ -794,18 +824,30 @@ function collect(e){e.rm=1;const z=zOf(e.s),t=e.type;
   else if(t==='chili'){G.nitro=Math.min(1,G.nitro+.5);SFX.power();toast('🌶 辣椒氮气 +50%','#ff8a4a');}
   else if(t==='shield'){G.shieldT=14;SFX.power();toast('🫧 泡泡护盾','#9fe8ff');}
   else if(t==='gold'){G.tripleT=10;G.ammo=Math.min(MD.ammoMax,G.ammo+8);SFX.power();toast('✨ 黄金三连发','#ffd27a');}
-  else if(t==='heart'){G.hp=Math.min(HP_MAX,G.hp+1);SFX.power();toast('♥ +1','#ff8090');}}
+  else if(t==='heart'){G.hp=Math.min(HP_MAX,G.hp+1);SFX.power();toast('♥ +1','#ff8090');}
+  else if(t==='magnet'){G.magT=12;SFX.power();toast('🧲 贝壳磁铁','#ff8a8a');}}
 function updEnemy(e,dt){const d=e.d;if(e.dead){e.dt+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;e.vy-=18*dt;e.mesh.rotation.z+=e.vx*.9*dt;e.mesh.rotation.x-=6*dt;if(e.dt>1.8)e.rm=1;return;}
-  const gap=e.s-G.dist;e.s+=(G.cruise+clamp((d.gap-gap)*1.3,-36,9))*dt;
+  const gap=e.s-G.dist;
+  if(e.type==='rocket'&&e.mode!=='cruise'){updRocket(e,dt,gap);return;}
+  e.s+=(G.cruise+clamp((d.gap-gap)*1.3,-36,9))*dt;
+  if(e.flame)e.flame.scale.set(1,.6+Math.random()*.3,1);
   if(e.type==='tank')e.bx=damp(e.bx,G.px,.7,dt);else if(e.type==='scout'&&gap<30)e.bx=damp(e.bx,clamp(-G.px,-2,2),.3,dt);
   const nx=clamp(e.bx+Math.sin(e.t*d.w+e.ph)*d.amp,-3.7,3.7);e.mesh.rotation.z=clamp((nx-e.x)/dt*-.05,-.4,.4);e.mesh.rotation.y=clamp((nx-e.x)/dt*-.03,-.3,.3);e.x=nx;
   e.punch=damp(e.punch,0,10,dt);const sc=(e.type==='tank'?1.3:1)*(1+e.punch*.25);e.mesh.scale.setScalar(sc);for(const w of e.wh)w.rotation.x-=G.speed*dt/.15;
   e.cd-=dt;if(e.cd<=0&&gap<48&&gap>7&&G.state==='play'){
     if(e.type==='scout'){add(rand()<.55?'cone':'oil',e.s-1.5,e.x);e.cd=rand(2.4,3.8);}
     else if(e.type==='bomber'){throwBomb(e,G.px+rand(-.8,.8));e.cd=rand(2.8,4.2)-Math.min(G.sector,3)*.3;}
+    else if(e.type==='rocket'){if(gap>20){e.mode='aim';e.mt=0;e.lx=LANES.reduce((a,b)=>Math.abs(b-G.px)<Math.abs(a-G.px)?b:a);toast('⚠ 火箭海鸥要倒冲了，换道！','#c9a0ff');}e.cd=rand(4.5,6.5);}
     else{add('barrel',e.s-2,e.x,{vs:-6});e.cd=rand(3.2,4.6);}
     e.cd*=MD.enCd;}
   if(Math.random()<dt*8)emitLit(e.x,.1,zOf(e.s)+.6,rand(-.5,.5),rand(.3,1),-G.speed*.7,.6,rand(.3,.5),1.5,1.35,1.1,.25,-.5,.8,1.5);}
+// rocket gull: aim (lock a lane, flame flares) → dive (brakes hard and shoots back past the player) → return to its spot ahead
+function updRocket(e,dt,gap){e.mt+=dt;const z=zOf(e.s);
+  if(e.mode==='aim'){e.s+=(G.cruise+clamp((e.d.gap-gap)*1.3,-36,9))*dt;e.x=damp(e.x,e.lx,4,dt);e.flame.scale.set(1.4,1.6+Math.random()*.6,1.4);
+    if(Math.random()<dt*30)sparks(e.x,.3,z,1,1,1,.4,4,.12);if(e.mt>1.15/Math.max(.8,MD.enCd*.8)){e.mode='dive';e.mt=0;SFX.boost();}}
+  else if(e.mode==='dive'){e.s+=(G.speed-24)*dt;e.mesh.rotation.x=.15;e.flame.scale.set(.5,.3,.5);if(gap<-8||e.mt>3.5){e.mode='back';e.bx=e.x;}}
+  else{e.s+=(Math.max(G.speed,G.cruise)+22)*dt;e.mesh.rotation.x=0;e.flame.scale.set(1.3,1.8,1.3);if(gap>e.d.gap-4){e.mode='cruise';e.cd=rand(4,6)*MD.enCd;}}
+  for(const w of e.wh)w.rotation.x-=G.speed*dt/.15;e.punch=damp(e.punch,0,10,dt);e.mesh.scale.setScalar(1+e.punch*.25);}
 function hitBoss(b,n){if(b.dead||G.bossT<2.6)return;b.hp-=n;b.flash=1;G.score+=15*n;if(b.hp<=0)bossDown(b);}
 function updBoss(b,dt){G.bossT+=dt;const gap=b.s-G.dist,z=-gap;
   if(b.dead){b.dt+=dt;b.s+=(G.cruise-6-b.dt*8)*dt;b.x+=dt*1.6;b.mesh.rotation.y-=dt*.35;b.mesh.rotation.z=Math.sin(b.dt*20)*.04;
@@ -830,21 +872,19 @@ function updShots(dt){for(let i=shots.length-1;i>=0;i--){const p=shots[i],s0=p.s
 function die(){G.state='dead';G.deadT=0;G.boostOn=false;document.body.classList.remove('cine');explode(G.px,.8,G.dist,.7);}
 function finish(win){if(G.state==='over')return;if(win&&G.state!=='play')return;G.state='over';setPause(false);const sc=Math.floor(G.score);if(sc>G.best){G.best=sc;localStorage.setItem('pelican-best',sc);}
   document.body.classList.remove('playing','cine');$('overT').innerHTML=win?'黄金大鱼夺<span class="hui">回</span>来了':'摔车了';$('overE').textContent=win?'MISSION COMPLETE':'WIPEOUT';if(win)SFX.win();
-  $('stats').innerHTML=`<span>难度</span><b>${MD.name}</b><span>得分</span><b>${sc.toLocaleString()}</b><span>最高分</span><b>${G.best.toLocaleString()}</b><span>骑行距离</span><b>${Math.floor(G.dist-G.dist0)} m</b><span>击落海鸥</span><b>${G.kills}</b><span>金贝壳</span><b>${G.shells}</b>`;
-  $('cont').style.display=win?'':'none';$('over').classList.remove('hidden');}
+  $('stats').innerHTML=`<span>难度</span><b>${MD.name}</b><span>到达</span><b>第 ${chap()} 章 第 ${G.sector%3+1} 段</b><span>得分</span><b>${sc.toLocaleString()}</b><span>最高分</span><b>${G.best.toLocaleString()}</b><span>骑行距离</span><b>${Math.floor(G.dist-G.dist0)} m</b><span>击落海鸥</span><b>${G.kills}</b><span>金贝壳</span><b>${G.shells}</b>`;
+  $('over').classList.remove('hidden');}
 function start(){audioInit();if(AU.ctx){AU.step=0;AU.sec=null;AU.next=AU.ctx.currentTime+.08;}clearEnts();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();MD=MODES[modeKey];HP_MAX=MD.hpMax;setPause(false);for(const k in K)K[k]=0;IN.fire=IN.boost=false;IN.tx=IN.id=null;IN.steer=0;
   document.body.classList.toggle('m-normal',modeKey==='normal');
   Object.assign(G,{state:'play',dist0:G.dist,speed:14,px:0,pvx:0,py:0,pvy:0,hp:MD.hp,ammo:MD.ammo0,lane:1,jumpBuf:0,auto:MD.auto,nitro:.35,boostOn:false,shieldT:0,tripleT:0,slipT:0,invT:1,score:0,combo:0,comboT:0,sector:0,secD:0,
-    bossOn:false,boss:null,kills:0,shells:0,nextS:G.dist+110,enT:5,slow:0,won:false,paused:false,deadT:0,hurtFx:0});TOD.ph=G.todT=G.todBase=Math.ceil(TOD.ph/4-.001)*4;
+    bossOn:false,boss:null,kills:0,shells:0,magT:0,cele:0,nextS:G.dist+110,enT:5,slow:0,won:false,paused:false,deadT:0,hurtFx:0});TOD.ph=G.todT=G.todBase=Math.ceil(TOD.ph/4-.001)*4;
   P.root.rotation.set(0,0,0);P.tilt.rotation.set(0,0,0);P.root.visible=true;
   $('title').classList.add('hidden');$('over').classList.add('hidden');$('boss').classList.remove('on');document.body.classList.add('playing');document.body.classList.remove('cine');
-  msg(KEYS[0].name,'SECTOR 1 · '+KEYS[0].en);for(const k in hud)delete hud[k];}
+  msg(...secLabel());for(const k in hud)delete hud[k];}
 function setPause(on){on=!!on&&G.state==='play';G.paused=on;$('pause').classList.toggle('hidden',!on);
   if(on){for(const k in K)K[k]=0;IN.fire=IN.boost=false;IN.tx=IN.id=null;IN.steer=0;}}
 function selectMode(k){modeKey=k;store.set('pelican-mode',k);for(const b of $('modeSeg').children)b.classList.toggle('on',b.dataset.m===k);
   $('modeDesc').textContent=MODES[k].desc;document.body.classList.toggle('m-normal',k==='normal');}
-function resume(){G.state='play';G.invT=2;G.lane=clamp(Math.round(G.px/3)+1,0,2);$('over').classList.add('hidden');document.body.classList.add('playing');nextSectorMsg();}
-function nextSectorMsg(){const k=KEYS[G.sector%4];msg(k.name,`SECTOR ${G.sector+1} · ${k.en} · 无尽模式`);G.enT=4;}
 
 // ───────────────────────── post ─────────────────────────
 const rt=new THREE.WebGLRenderTarget(innerWidth*PR,innerHeight*PR,{type:THREE.HalfFloatType,samples:TOUCH?2:4});
@@ -916,7 +956,7 @@ setInterval(()=>{if(AU.ctx&&!(G.state==='play'&&G.paused))music();},40);
 addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 $('bSound').addEventListener('pointerdown',e=>e.stopPropagation());$('bSound').onclick=toggleSound;$('soundB').onclick=toggleSound;
 $('resumeB').onclick=()=>setPause(false);$('restartB').onclick=start;
-$('start').onclick=start;$('again').onclick=start;$('cont').onclick=resume;
+$('start').onclick=start;$('again').onclick=start;
 for(const b of $('modeSeg').children)b.onclick=()=>selectMode(b.dataset.m);selectMode(modeKey);
 
 // ───────────────────────── main loop ─────────────────────────
@@ -938,7 +978,7 @@ function frame(){requestAnimationFrame(frame);const T0=performance.now();let rdt
   const dt=rdt*G.ts;G.t+=dt;U.time.value=G.t;
   // world
   if(G.state==='title'){G.speed=damp(G.speed,13,1,dt);G.px=Math.sin(G.t*.3)*.8;G.pvx=Math.cos(G.t*.3)*.24;}
-  else if(G.state==='play'){updPlayer(dt);G.secD+=G.speed*dt;if(!G.bossOn&&G.secD>secLen())startBoss();}
+  else if(G.state==='play'){updPlayer(dt);G.secD+=G.speed*dt;if(!G.bossOn&&!G.cele&&G.secD>secLen())startBoss();}
   else if(G.state==='dead'){G.deadT+=dt;G.speed=damp(G.speed,0,2.2,dt);G.pvx=damp(G.pvx,0,3,dt);P.tilt.rotation.z=damp(P.tilt.rotation.z,1.45,5,dt);P.tilt.position.y=damp(P.tilt.position.y,.12,5,dt);if(G.deadT>1.7)finish(false);}
   else if(G.state==='over'){G.deadT+=dt;G.speed=damp(G.speed,G.won&&G.hp>0?14:0,1.5,dt);G.pvx=damp(G.pvx,0,3,dt);}
   G.dist+=G.speed*dt;U.dist.value=G.dist;const D=G.dist;
