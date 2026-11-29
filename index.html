@@ -5,8 +5,6 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>鹈鹕骑士 · Pelican Rider</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23201a3a'/%3E%3Ctext x='32' y='45' font-size='36' text-anchor='middle'%3E🚲%3C/text%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;overflow:hidden;background:#07080f;color:#fff;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
@@ -36,10 +34,10 @@ body.cine #hud .fade{opacity:0}
 #combo{font-size:18px;font-weight:700;color:#ffd27a;height:24px;margin-top:4px}
 #boss{position:absolute;left:50%;top:18px;transform:translateX(-50%);width:min(46vw,460px);opacity:0;transition:opacity .5s;text-align:center}
 #boss.on{opacity:1}
-#bossName{font-family:"ZCOOL XiaoWei",serif;font-size:17px;letter-spacing:.3em;margin-bottom:5px;text-shadow:0 2px 8px #000}
+#bossName{font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;font-size:17px;letter-spacing:.3em;margin-bottom:5px;text-shadow:0 2px 8px #000}
 #bossBar{height:10px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.4);border-radius:2px;overflow:hidden}
 #bossBar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff3b3b,#ffb238);transition:width .15s}
-#msg{position:absolute;left:0;right:0;top:27%;text-align:center;font-family:"ZCOOL XiaoWei",serif;pointer-events:none}
+#msg{position:absolute;left:0;right:0;top:27%;text-align:center;font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;pointer-events:none}
 #msg .m{display:inline-block;animation:pop 2.6s both}
 #msg .big{font-size:clamp(30px,5.4vw,66px);letter-spacing:.28em;text-shadow:0 4px 30px rgba(0,0,0,.7)}
 #msg .sub{font-size:clamp(13px,1.6vw,19px);letter-spacing:.5em;opacity:.85;margin-top:8px;font-family:"Segoe UI",sans-serif;text-transform:uppercase}
@@ -52,12 +50,12 @@ body.cine #hud .fade{opacity:0}
 #title{justify-content:flex-end;align-items:flex-start;text-align:left;padding:0 0 15vh 7vw;background:linear-gradient(90deg,rgba(5,6,16,.62) 0%,rgba(5,6,16,.25) 45%,rgba(0,0,0,0) 70%)}
 #title .keys{justify-content:flex-start;max-width:560px}
 @media(max-aspect-ratio:1/1){#title{align-items:center;text-align:center;padding:0 16px 14vh;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(5,6,16,.75) 100%)}#title .keys,#title .btns,#title .mode{justify-content:center}}
-h1{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:clamp(44px,7.5vw,104px);letter-spacing:.32em;margin-right:-.32em;text-shadow:0 6px 40px rgba(0,0,0,.6);line-height:1.1}
+h1{font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;font-weight: 600;font-size:clamp(44px,7.5vw,104px);letter-spacing:.32em;margin-right:-.32em;text-shadow:0 6px 40px rgba(0,0,0,.6);line-height:1.1}
 .en{font-size:clamp(12px,1.5vw,18px);letter-spacing:.9em;margin-right:-.9em;opacity:.85;margin-top:4px}
 .story{margin-top:18px;font-size:clamp(14px,1.6vw,18px);opacity:.92;letter-spacing:.12em;text-shadow:0 2px 8px #000}
 .keys{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;font-size:13px;opacity:.85}
 .keys kbd{display:inline-block;padding:2px 8px;border:1px solid rgba(255,255,255,.5);border-radius:5px;font-family:inherit;margin-right:5px;background:rgba(255,255,255,.08)}
-.go{pointer-events:auto;display:inline-block;text-decoration:none;margin-top:24px;padding:13px 46px;font-size:18px;letter-spacing:.4em;color:#1b1206;background:linear-gradient(180deg,#ffe3a6,#ffb238);border:0;border-radius:40px;cursor:pointer;font-family:"ZCOOL XiaoWei",serif;box-shadow:0 8px 34px rgba(255,170,50,.5);transition:transform .15s}
+.go{pointer-events:auto;display:inline-block;text-decoration:none;margin-top:24px;padding:13px 46px;font-size:18px;letter-spacing:.4em;color:#1b1206;background:linear-gradient(180deg,#ffe3a6,#ffb238);border:0;border-radius:40px;cursor:pointer;font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;box-shadow:0 8px 34px rgba(255,170,50,.5);transition:transform .15s}
 .go:hover{transform:scale(1.06)}
 .ghost{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.5);box-shadow:none}
 .go.sm{padding:11px 26px;font-size:15px;letter-spacing:.25em}
@@ -66,20 +64,20 @@ h1{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:clamp(44px,7.5vw,
 @media(min-aspect-ratio:1/1){#title .btns{justify-content:flex-start}}
 .mode{margin-top:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .seg{display:inline-flex;padding:3px;border-radius:40px;background:rgba(10,14,30,.45);border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(6px)}
-.seg button{pointer-events:auto;padding:7px 22px;border:0;border-radius:40px;background:none;color:#fff;font-family:"ZCOOL XiaoWei",serif;font-size:16px;letter-spacing:.3em;cursor:pointer;transition:background .2s}
+.seg button{pointer-events:auto;padding:7px 22px;border:0;border-radius:40px;background:none;color:#fff;font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;font-size:16px;letter-spacing:.3em;cursor:pointer;transition:background .2s}
 .seg button.on{color:#1b1206;background:linear-gradient(180deg,#ffe3a6,#ffb238);box-shadow:0 4px 18px rgba(255,170,50,.45)}
 .hui{font-family:"Songti SC","STSong","SimSun","Noto Serif CJK SC","Source Han Serif SC",serif}
 .mdesc{font-size:13px;opacity:.85;letter-spacing:.06em;text-shadow:0 2px 8px #000}
 body.touch .kb,body:not(.touch) .tc,body.m-normal .snapTip{display:none}
 #modeTag{font-size:12px;letter-spacing:.16em;opacity:.8;margin-top:3px}
 #pause{background:radial-gradient(ellipse at center,rgba(5,6,16,.35),rgba(5,6,16,.78))}
-#pause h2{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:clamp(34px,6vw,72px);letter-spacing:.3em;margin-right:-.3em}
+#pause h2{font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;font-weight: 600;font-size:clamp(34px,6vw,72px);letter-spacing:.3em;margin-right:-.3em}
 #pause .hint{margin-top:10px;font-size:13px;opacity:.75;letter-spacing:.12em}
 #bPause{display:none;position:fixed;z-index:7;right:max(16px,env(safe-area-inset-right));top:112px;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:rgba(10,14,30,.4);color:#fff;font-size:18px;font-weight:700;backdrop-filter:blur(4px);cursor:pointer}
 body.playing #bPause{display:block}
 body.cine #bPause{opacity:.35}
 #over{background:radial-gradient(ellipse at center,rgba(5,6,16,.5),rgba(5,6,16,.88))}
-#over h2{font-family:"ZCOOL XiaoWei",serif;font-weight:400;font-size:clamp(34px,6vw,72px);letter-spacing:.3em;margin-right:-.3em}
+#over h2{font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;font-weight: 600;font-size:clamp(34px,6vw,72px);letter-spacing:.3em;margin-right:-.3em}
 #stats{margin-top:18px;display:grid;grid-template-columns:auto auto;gap:6px 26px;font-size:17px;text-align:left}
 #stats b{text-align:right;font-variant-numeric:tabular-nums;color:#ffd27a}
 #load{position:fixed;inset:0;z-index:20;background:#07080f;display:flex;align-items:center;justify-content:center;font-size:14px;letter-spacing:.5em;transition:opacity .8s}
@@ -153,7 +151,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION='0.3.1';
+const VERSION='0.3.2';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
 const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
