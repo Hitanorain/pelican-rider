@@ -95,9 +95,17 @@ body.touch.playing #touch{display:block}
 #bSound.off{border-color:#ffd27a;color:#ffd27a;box-shadow:0 0 18px rgba(255,190,80,.35);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 0 4px rgba(255,190,80,.1)}}
 body.playing #bSound{opacity:0;pointer-events:none}
+/* 游戏厅统一返回按钮（各游戏相同）：左上角；标题 / 暂停 / 结算界面显示，正在操作时隐藏 */
+#hallHome{position:fixed;z-index:2147483000;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));display:inline-flex;align-items:center;gap:6px;height:40px;margin:0;padding:0 14px 0 10px;box-sizing:border-box;border-radius:20px;background:rgba(18,20,36,.62);color:#fff;border:1px solid rgba(255,255,255,.6);box-shadow:0 4px 14px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:600 15px/1 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;letter-spacing:.08em;text-decoration:none;white-space:nowrap;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:opacity .25s,transform .1s}
+#hallHome:hover{background:rgba(18,20,36,.8)}
+#hallHome:active{transform:scale(.94)}
+#hallHome svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.hall-hide #hallHome{opacity:0;visibility:hidden;pointer-events:none}
+body:not(.hall-hide) #tl{visibility:hidden}  /* 暂停 / 结算时左上角让给游戏厅按钮 */
 </style>
 </head>
 <body>
+<a id="hallHome" href="https://hitanorain.github.io/" title="回到游戏厅" aria-label="回到游戏厅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>游戏厅</span></a>
 <div class="bar" id="barT"></div><div class="bar" id="barB"></div>
 <div id="hud">
   <div id="tl" class="fade">
@@ -122,20 +130,20 @@ body.playing #bSound{opacity:0;pointer-events:none}
     <span><kbd>W</kbd>/<kbd>↑</kbd>跳跃（快落地时按也算）</span><span><kbd>Shift</kbd>/<kbd>K</kbd>辣椒氮气（可撞飞敌人）</span><span><kbd>P</kbd>/<kbd>Esc</kbd>暂停 <kbd>M</kbd>静音</span>
   </div>
   <div class="keys tc">
-    <span>手指在画面上左右拖动转向<span class="snapTip">（滑一下或点左右两侧换车道）</span></span>
+    <span>手指在画面上左右拖动转向<span class="snapTip">（滑一下或点左右两侧换车道）</span>，向上划跳跃</span>
     <span>右下角：🐟 按住连发 · ⤴ 跳跃 · 🌶 氮气</span><span>右上角 Ⅱ 暂停</span>
   </div>
-  <div class="btns"><button class="go" id="start">开始追击</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
+  <div class="btns"><button class="go" id="start">开始追击</button></div>
 </div>
 <div id="pause" class="overlay hidden">
   <h2>暂停</h2><div class="en">PAUSED</div>
   <div class="hint kb">按 P 或 Esc 继续</div>
-  <div class="btns"><button class="go" id="resumeB">继续</button><button class="go ghost sm" id="restartB">重新开始</button><button class="go ghost sm" id="soundB">声音：开</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
+  <div class="btns"><button class="go" id="resumeB">继续</button><button class="go ghost sm" id="restartB">重新开始</button><button class="go ghost sm" id="soundB">声音：开</button></div>
 </div>
 <div id="over" class="overlay hidden">
   <h2 id="overT">摔车了</h2><div class="en" id="overE">WIPEOUT</div>
   <div id="stats"></div>
-  <div class="btns"><button class="go" id="again">再来一次</button><a class="go ghost sm" href="https://hitanorain.github.io/">返<span class="hui">回</span>游戏厅</a></div>
+  <div class="btns"><button class="go" id="again">再来一次</button></div>
 </div>
 <div id="load">LOADING</div>
 <div id="ver"></div>
@@ -151,7 +159,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
 
-const VERSION='0.4';
+const VERSION='0.4.1';
 const $=id=>document.getElementById(id);
 $('ver').textContent='v'+VERSION;
 const rand=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
@@ -934,12 +942,16 @@ const cv=renderer.domElement;
 // canvas pointer: mouse = hold to fire; any pointer (mouse held or finger) drags to steer.
 // lane-snap mode: a drag past a threshold, or a quick tap on the left/right side (touch), changes one lane.
 cv.addEventListener('pointerdown',e=>{const mouse=e.pointerType==='mouse';if(mouse&&e.button!==0)return;if(IN.id!==null&&!mouse)return;
-  if(mouse)IN.fire=true;IN.id=e.pointerId;IN.tx=IN.x0=e.clientX;IN.t0=performance.now();IN.moved=0;IN.steer=0;});
+  if(mouse)IN.fire=true;IN.id=e.pointerId;IN.tx=IN.x0=e.clientX;IN.y0=e.clientY;IN.jumped=0;IN.t0=performance.now();IN.moved=0;IN.steer=0;});
 addEventListener('pointermove',e=>{if(e.pointerId!==IN.id||IN.tx===null)return;const dx=e.clientX-IN.tx;IN.moved=Math.max(IN.moved,Math.abs(e.clientX-IN.x0));
+  // swipe up (finger/pen) = jump, once per touch; mostly-vertical so it doesn't fight steering
+  const up=IN.y0-e.clientY,ax=Math.abs(e.clientX-IN.x0);
+  if(e.pointerType!=='mouse'&&!IN.jumped&&up>36&&up>ax*1.2){IN.jumped=1;tryJump();IN.tx=e.clientX;return;}
+  if(IN.jumped&&ax<up)return;
   if(MD.snap){if(Math.abs(dx)>40){shiftLane(Math.sign(dx));IN.tx=e.clientX;}}
   else IN.steer=clamp((dx-Math.sign(dx)*Math.min(Math.abs(dx),6))/55,-1,1);});
 const endPtr=e=>{if(e.pointerId!==IN.id)return;if(e.pointerType==='mouse')IN.fire=false;
-  else if(e.type==='pointerup'&&MD.snap&&IN.moved<12&&performance.now()-IN.t0<300){const f=e.clientX/innerWidth;if(f<.4)shiftLane(-1);else if(f>.6)shiftLane(1);}
+  else if(e.type==='pointerup'&&MD.snap&&!IN.jumped&&IN.moved<12&&Math.abs(e.clientY-IN.y0)<12&&performance.now()-IN.t0<300){const f=e.clientX/innerWidth;if(f<.4)shiftLane(-1);else if(f>.6)shiftLane(1);}
   IN.tx=IN.id=null;IN.steer=0;};
 addEventListener('pointerup',endPtr);addEventListener('pointercancel',endPtr);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
@@ -953,6 +965,8 @@ function toggleSound(){if(!AU.ctx||AU.ctx.state!=='running'){audioInit();AU.mute
 const unlock=e=>{if(e.target&&(e.target.id==='bSound'||e.target.id==='soundB'))return;const was=!!AU.ctx;audioInit();if(AU.ctx&&AU.ctx.state!=='running')AU.ctx.resume().then(soundUI);if(!was)soundUI();};
 // the music scheduler also runs on its own clock so slow frames never drop notes (silent while paused, like before)
 setInterval(()=>{if(AU.ctx&&!(G.state==='play'&&G.paused))music();},40);
+// 游戏厅按钮：只在正在骑行时隐藏（标题、暂停、结算时显示）
+setInterval(()=>document.body.classList.toggle('hall-hide',(G.state==='play'||G.state==='dead')&&!G.paused),100);
 addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 $('bSound').addEventListener('pointerdown',e=>e.stopPropagation());$('bSound').onclick=toggleSound;$('soundB').onclick=toggleSound;
 $('resumeB').onclick=()=>setPause(false);$('restartB').onclick=start;
